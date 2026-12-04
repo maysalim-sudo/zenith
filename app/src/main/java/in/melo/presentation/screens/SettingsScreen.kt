@@ -211,6 +211,8 @@ private fun SettingsOverview(model: MeloModel, navController: NavHostController)
     SettingsSection(title = stringResource(R.string.settings_group_connections)) {
         CategoryRow(stringResource(R.string.settings_addons_title), stringResource(R.string.settings_addons_subtitle), MeloIcons.Link) { open("addons") }
         CategoryRow(stringResource(R.string.scrobbling_title), stringResource(R.string.scrobbling_subtitle), MeloIcons.ShowChart) { open("scrobbling") }
+        CategoryRow(stringResource(R.string.discord), stringResource(R.string.discord_settings_subtitle),
+            androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_discord)) { open("discord") }
     }
     StreamingQualitySection(model)
     SettingsSection(title = stringResource(R.string.settings_group_listening)) {
@@ -246,6 +248,7 @@ private fun SettingsSearchResults(model: MeloModel, navController: NavHostContro
             AccountSettings(model, navController)
             AddonsSettings(model, navController)
             ScrobblingSettings(model, navController)
+            DiscordSettings(model, navController)
             PlaybackSettings(model, navController)
             StorageSettings(model, navController)
             AppearanceSettings(model, navController)
@@ -309,7 +312,7 @@ private fun AboutSection(navController: NavHostController, withDiagnostics: Bool
                     android.net.Uri.parse("https://github.com/aarush-io/melo")))
             }
         }
-        // Zenith Music: Discord (status, login and the community server) is dropped.
+        // Zenith Music: no community server row (a private app for Salim and friends).
         if (withDiagnostics) CategoryRow(stringResource(R.string.diagnostics_title), stringResource(R.string.diagnostics_subtitle),
             MeloIcons.BugReport) { navController.navigateSafely(Screen.SettingsCategory.createRoute("diagnostics")) }
     }
@@ -336,6 +339,7 @@ fun SettingsCategoryScreen(model: MeloModel, navController: NavHostController, c
         "home" -> HomeSettings(model, navController)
         "pages" -> PageActionsSettings(model, navController)
         "diagnostics" -> DiagnosticsSettings(model, navController)
+        "discord" -> DiscordSettings(model, navController)
         "scrobbling" -> ScrobblingSettings(model, navController)
         "addons" -> AddonsSettings(model, navController)
     }
