@@ -229,18 +229,14 @@ class MeloLaunchIris(context: Context) : View(context) {
 
 /** The splash's last frame in the colour of [icon]; it matches the theme of the icon launched from. */
 private fun litLogo(icon: `in`.melo.data.AppIcon): Int = when (icon) {
-    `in`.melo.data.AppIcon.MINT -> R.drawable.splash_logo_lit
-    `in`.melo.data.AppIcon.ICE -> R.drawable.splash_logo_lit_ice
-    `in`.melo.data.AppIcon.AMETHYST -> R.drawable.splash_logo_lit_amethyst
-    `in`.melo.data.AppIcon.EMERALD -> R.drawable.splash_logo_lit_emerald
-    `in`.melo.data.AppIcon.MONO -> R.drawable.splash_logo_lit_mono
+    `in`.melo.data.AppIcon.ZENITH -> R.drawable.splash_logo_lit_zenith
+    `in`.melo.data.AppIcon.NIGHT_SKY -> R.drawable.splash_logo_lit_night_sky
+    `in`.melo.data.AppIcon.SOLAR -> R.drawable.splash_logo_lit_solar
 }
 
-/** The M rising in the colour of [icon]. */
+/** The Z drawing itself in the colour of [icon]. */
 private fun risingLogo(icon: `in`.melo.data.AppIcon): Int = when (icon) {
-    `in`.melo.data.AppIcon.MINT -> R.drawable.splash_logo
-    `in`.melo.data.AppIcon.ICE -> R.drawable.splash_logo_ice
-    `in`.melo.data.AppIcon.AMETHYST -> R.drawable.splash_logo_amethyst
-    `in`.melo.data.AppIcon.EMERALD -> R.drawable.splash_logo_emerald
-    `in`.melo.data.AppIcon.MONO -> R.drawable.splash_logo_mono
+    `in`.melo.data.AppIcon.ZENITH -> R.drawable.splash_logo_zenith
+    `in`.melo.data.AppIcon.NIGHT_SKY -> R.drawable.splash_logo_night_sky
+    `in`.melo.data.AppIcon.SOLAR -> R.drawable.splash_logo_solar
 }

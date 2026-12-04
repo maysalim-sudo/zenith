@@ -547,11 +547,6 @@
     <string name="settings_group_about">À propos</string>
     <string name="settings_app_icon_title">Icône de l’app</string>
     <string name="settings_app_icon_footer">L’écran d’accueil peut mettre un instant à afficher la nouvelle icône.</string>
-    <string name="app_icon_mint">Menthe</string>
-    <string name="app_icon_ice">Bleu glacier</string>
-    <string name="app_icon_amethyst">Améthyste</string>
-    <string name="app_icon_emerald">Émeraude</string>
-    <string name="app_icon_mono">Monochrome</string>
     <string name="settings_quality_footer">Le mode sans perte demande un module qui propose des copies sans perte, pour la lecture et les téléchargements sans perte.</string>
     <string name="audio_quality_low">Basse</string>
     <string name="audio_quality_high">Élevée</string>

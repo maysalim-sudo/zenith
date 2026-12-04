@@ -3,4 +3,7 @@
 <resources>
     <string name="zenith_about_title">Sobre o Zenith Music</string>
     <string name="zenith_fork_notice">Zenith Music é um fork do Melo de aarush-io, licenciado sob a GPL-3.0</string>
+    <string name="app_icon_zenith">Zenith</string>
+    <string name="app_icon_night_sky">Céu noturno</string>
+    <string name="app_icon_solar">Solar</string>
 </resources>

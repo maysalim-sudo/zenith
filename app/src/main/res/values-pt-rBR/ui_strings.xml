@@ -536,11 +536,6 @@
     <string name="settings_group_about">Sobre</string>
     <string name="settings_app_icon_title">Ícone do app</string>
     <string name="settings_app_icon_footer">A tela inicial pode levar um instante para exibir o novo ícone.</string>
-    <string name="app_icon_mint">Menta</string>
-    <string name="app_icon_ice">Azul-gelo</string>
-    <string name="app_icon_amethyst">Ametista</string>
-    <string name="app_icon_emerald">Esmeralda</string>
-    <string name="app_icon_mono">Monocromático</string>
     <string name="settings_quality_footer">Sem perdas precisa de um complemento que ofereça cópias sem perdas, para reprodução e downloads sem perdas.</string>
     <string name="audio_quality_low">Baixa</string>
     <string name="audio_quality_high">Alta</string>

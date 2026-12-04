@@ -29,6 +29,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,10 +47,14 @@ import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
 
-// The M's two peaks as outlines: x runs across the mark from 0 to 1, y down from its top.
-private val LeftPeak = floatArrayOf(0.3564f, 0.0000f, 0.3911f, 0.0029f, 0.4185f, 0.0101f, 0.4488f, 0.0245f, 0.4704f, 0.0404f, 0.5238f, 0.0996f, 0.5873f, 0.1977f, 0.5830f, 0.2006f, 0.5382f, 0.1905f, 0.5022f, 0.1934f, 0.4632f, 0.2078f, 0.4315f, 0.2294f, 0.4012f, 0.2583f, 0.3651f, 0.3030f, 0.2742f, 0.4430f, 0.2367f, 0.4921f, 0.1876f, 0.5368f, 0.1443f, 0.5599f, 0.0909f, 0.5758f, 0.0260f, 0.5758f, 0.0087f, 0.5671f, 0.0014f, 0.5570f, 0.0000f, 0.5354f, 0.0029f, 0.5253f, 0.1558f, 0.1558f, 0.1934f, 0.0866f, 0.2280f, 0.0476f, 0.2569f, 0.0274f, 0.3059f, 0.0072f)
-private val RightPeak = floatArrayOf(0.7460f, 0.1068f, 0.7864f, 0.1097f, 0.8167f, 0.1212f, 0.8499f, 0.1501f, 0.8629f, 0.1703f, 0.9986f, 0.5339f, 0.9986f, 0.5599f, 0.9885f, 0.5714f, 0.9610f, 0.5786f, 0.8947f, 0.5772f, 0.8355f, 0.5613f, 0.8081f, 0.5469f, 0.7807f, 0.5267f, 0.7504f, 0.4964f, 0.6941f, 0.4257f, 0.6696f, 0.4012f, 0.6479f, 0.3882f, 0.6190f, 0.3838f, 0.5902f, 0.3882f, 0.5556f, 0.4084f, 0.5267f, 0.4343f, 0.4618f, 0.5036f, 0.4055f, 0.5455f, 0.3752f, 0.5599f, 0.3261f, 0.5729f, 0.2828f, 0.5758f, 0.2742f, 0.5714f, 0.3377f, 0.5368f, 0.3709f, 0.5094f, 0.4084f, 0.4704f, 0.4589f, 0.4040f, 0.5743f, 0.2251f, 0.6017f, 0.1905f, 0.6349f, 0.1573f, 0.6638f, 0.1356f, 0.6941f, 0.1198f)
-private const val MarkAspect = 0.58f
+// Zenith Music: the Z and its note on the logo's 120-unit grid, cropped to their box
+// (x 34..100, y 20..86): x runs across the mark from 0 to 1, y down from its top.
+private fun gx(x: Float) = (x - 34f) / 66f
+private fun gy(y: Float) = (y - 20f) / 66f
+private val ZPoints = floatArrayOf(gx(38f), gy(38f), gx(74f), gy(38f), gx(42f), gy(82f), gx(82f), gy(82f))
+private const val ZStroke = 8f / 66f
+private const val NoteStroke = 3f / 66f
+private const val MarkAspect = 1f
 
 // The share of the canvas the resting mark fills; the rest is room for the peaks to stretch into.
 private const val Headroom = 0.84f
@@ -156,10 +163,27 @@ fun MeloMark(
                 end = Offset(x + w * 0.22f, markTop),
             )
         } else null
-        for ((outline, stretch) in listOf(LeftPeak to left, RightPeak to right)) {
-            val path = outline.toPath(w, base, stretch)
-            drawPath(path, fill)
-            if (shine != null) drawPath(path, shine)
+        // The Z and the note take the M's two peaks' turns: they stretch and bounce one after the other.
+        fun y(unit: Float, stretch: Float) = base - (MarkAspect - unit) * w * stretch
+        val z = Path().apply {
+            moveTo(ZPoints[0] * w, y(ZPoints[1], left))
+            for (i in 1 until ZPoints.size / 2) lineTo(ZPoints[i * 2] * w, y(ZPoints[i * 2 + 1], left))
+        }
+        val zStroke = Stroke(width = ZStroke * w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(z, fill, style = zStroke)
+        if (shine != null) drawPath(z, shine, style = zStroke)
+        val headCenter = Offset(gx(84f) * w, y(gy(48f), right))
+        val stem = Path().apply {
+            moveTo(gx(89f) * w, y(gy(48f), right))
+            lineTo(gx(89f) * w, y(gy(30f), right))
+            quadraticTo(gx(89f) * w, y(gy(34f), right), gx(93f) * w, y(gy(37f), right))
+        }
+        val noteStroke = Stroke(width = NoteStroke * w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawCircle(fill, radius = gx(39f) * w, center = headCenter)
+        drawPath(stem, fill, style = noteStroke)
+        if (shine != null) {
+            drawCircle(shine, radius = gx(39f) * w, center = headCenter)
+            drawPath(stem, shine, style = noteStroke)
         }
     }
 }
@@ -168,21 +192,4 @@ fun MeloMark(
 private fun peakHeight(seconds: Float, phase: Float): Float {
     val swing = 0.5f + 0.5f * sin(2f * PI.toFloat() * seconds / BounceSeconds + phase)
     return 1f - 0.34f * swing * min(1f, seconds / 0.3f)
-}
-
-/**
- * The outline at [width] pixels wide standing on [base], stretched upward by [stretch], smoothed
- * by curving through the midpoints of its corners.
- */
-private fun FloatArray.toPath(width: Float, base: Float, stretch: Float): Path {
-    val n = size / 2
-    fun px(i: Int) = this[(i % n) * 2] * width
-    fun py(i: Int) = base - (MarkAspect - this[(i % n) * 2 + 1]) * width * stretch
-    return Path().apply {
-        moveTo((px(n - 1) + px(0)) / 2f, (py(n - 1) + py(0)) / 2f)
-        for (i in 0 until n) {
-            quadraticTo(px(i), py(i), (px(i) + px(i + 1)) / 2f, (py(i) + py(i + 1)) / 2f)
-        }
-        close()
-    }
 }

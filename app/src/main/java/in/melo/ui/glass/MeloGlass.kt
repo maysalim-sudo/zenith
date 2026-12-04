@@ -169,12 +169,12 @@ fun Modifier.meloGlass(
     val edge = surfaceEdgeColor(isDark)
     if (options.style == MeloSurfaceStyle.SOLID || backdrop == null || !isGlassSupported()) {
         val solid = if (dark == null) MaterialTheme.colorScheme.surfaceContainer
-            else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+            else if (dark) `in`.melo.ui.theme.LocalZenithPalette.current.surfaceLadder[1] else Color(0xFFF2F2F7)
         return background(solid, shape).border(EDGE_WIDTH, edge, shape)
     }
     val density = LocalDensity.current
     if (options.style == MeloSurfaceStyle.FROST) {
-        val fill = frostFill(isDark, carriesText).over(underlay)
+        val fill = frostFill(isDark, carriesText, `in`.melo.ui.theme.LocalZenithPalette.current.glassBase).over(underlay)
         val blurPx = with(density) { FROST_BLUR_DP.dp.toPx() } * RESOLUTION_SCALE
         return drawBackdrop(
             backdrop = backdrop,
@@ -211,8 +211,8 @@ fun Modifier.meloGlass(
 }
 
 /** Frost: a dense, even veil of the theme over a heavy blur. */
-fun frostFill(dark: Boolean, carriesText: Boolean = false): Color {
-    val base = if (dark) Color(0xFF1C1C1E) else Color(0xFFF7F7F9)
+fun frostFill(dark: Boolean, carriesText: Boolean = false, themeBase: Color? = null): Color {
+    val base = if (dark) themeBase ?: Color(0xFF1C1C1E) else Color(0xFFF7F7F9)
     val alpha = if (dark) 0.65f else 0.6f
     return base.copy(alpha = if (carriesText) alpha + 0.15f else alpha)
 }
@@ -230,8 +230,10 @@ fun glassFill(
     carriesText: Boolean = false,
     tint: Color? = null,
     darkness: Float = 0f,
+    /** Zenith Music: the theme's near-black for dark glass ([ZenithPalette.glassBase]). */
+    base: Color? = null,
 ): Color {
-    val theme = if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)
+    val theme = if (dark) base ?: Color(0xFF121212) else Color(0xFFFAFAFA)
     val density = ((1f - transparency) / SURFACE_OPACITY).coerceAtLeast(0f)
     var fill = theme.copy(alpha = (SURFACE_OPACITY * density).coerceIn(0f, 1f))
     if (tint != null) fill = tint.copy(alpha = (TINT_WASH * density).coerceIn(0f, 1f)).compositeOver(fill)
@@ -249,7 +251,8 @@ fun meloGlassFill(dark: Boolean, carriesText: Boolean = false): Color {
     val options = LocalMeloSurface.current
     // The saturation slider reaches the tint too, as picked at the reference, grey at 0.
     val tint = options.tint.color()?.saturated(options.saturation / REFERENCE_SATURATION)
-    return glassFill(dark, options.transparency, carriesText, tint, options.darkness)
+    return glassFill(dark, options.transparency, carriesText, tint, options.darkness,
+        base = `in`.melo.ui.theme.LocalZenithPalette.current.glassBase)
 }
 
 /**

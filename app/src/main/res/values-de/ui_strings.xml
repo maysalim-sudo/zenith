@@ -533,11 +533,6 @@
     <string name="settings_group_about">Über</string>
     <string name="settings_app_icon_title">App-Symbol</string>
     <string name="settings_app_icon_footer">Es kann einen Moment dauern, bis dein Startbildschirm das neue Symbol anzeigt.</string>
-    <string name="app_icon_mint">Minze</string>
-    <string name="app_icon_ice">Eisblau</string>
-    <string name="app_icon_amethyst">Amethyst</string>
-    <string name="app_icon_emerald">Smaragd</string>
-    <string name="app_icon_mono">Monochrom</string>
     <string name="settings_quality_footer">Lossless erfordert ein Add-on, das Lossless-Kopien anbietet, für Wiedergabe und Lossless-Downloads.</string>
     <string name="audio_quality_low">Niedrig</string>
     <string name="audio_quality_high">Hoch</string>

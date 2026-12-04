@@ -19,6 +19,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -140,8 +142,14 @@ fun MeloTheme(
     colorSchemePairOverride: ColorSchemePair? = null,
     content: @Composable () -> Unit
 ) {
-    // Melo keeps the interface monochrome regardless of wallpaper or album art.
-    val finalColorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    // Zenith Music: the theme follows the app icon (Zenith, Night Sky or Solar); album art still
+    // colours only what it coloured in Melo.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val icon by androidx.compose.runtime.remember(context) { `in`.melo.data.AppIcon.live(context) }.collectAsState()
+    val palette = (icon ?: `in`.melo.data.AppIcon.Default).palette
+    val finalColorScheme = androidx.compose.runtime.remember(palette, darkTheme) {
+        if (darkTheme) zenithDarkScheme(palette) else zenithLightScheme(palette)
+    }
 
     MeloStatusBarStyle(
         color = finalColorScheme.background,
@@ -151,6 +159,7 @@ fun MeloTheme(
     val reducedMotion = `in`.melo.presentation.utils.observeReducedMotion()
     CompositionLocalProvider(
         LocalMeloDarkTheme provides darkTheme,
+        LocalZenithPalette provides palette,
         `in`.melo.presentation.utils.LocalReducedMotion provides reducedMotion
     ) {
         MaterialTheme(
@@ -161,3 +170,28 @@ fun MeloTheme(
         )
     }
 }
+
+/** Zenith Music: Melo's dark scheme with the theme's accent, page and tinted surface ladder. */
+fun zenithDarkScheme(p: ZenithPalette) = DarkColorScheme.copy(
+    primary = p.accentDark, onPrimary = p.background,
+    primaryContainer = p.surfaceLadder[2], onPrimaryContainer = p.accentDark,
+    primaryFixed = p.accentDark, primaryFixedDim = p.accentDark, onPrimaryFixed = p.background,
+    inversePrimary = p.accentLight,
+    background = p.background,
+    surface = p.surfaceLadder[0],
+    surfaceVariant = p.surfaceLadder[1],
+    surfaceContainerLowest = p.background, surfaceContainerLow = p.surfaceLadder[0],
+    surfaceContainer = p.surfaceLadder[1], surfaceContainerHigh = p.surfaceLadder[2],
+    surfaceContainerHighest = p.surfaceLadder[3], surfaceBright = p.surfaceLadder[2],
+    surfaceDim = p.surfaceLadder[0],
+    secondaryContainer = p.surfaceLadder[2], tertiaryContainer = p.surfaceLadder[2],
+    errorContainer = p.surfaceLadder[3], inverseOnSurface = p.surfaceLadder[1],
+)
+
+/** Zenith Music: Melo's light scheme with the theme's accent, deepened to read on white. */
+fun zenithLightScheme(p: ZenithPalette) = LightColorScheme.copy(
+    primary = p.accentLight, onPrimary = Color.White,
+    onPrimaryContainer = p.accentLight,
+    primaryFixed = p.accentLight, primaryFixedDim = p.accentLight, onPrimaryFixed = Color.White,
+    inversePrimary = p.accentDark,
+)

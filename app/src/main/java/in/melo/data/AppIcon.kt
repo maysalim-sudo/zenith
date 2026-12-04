@@ -15,6 +15,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import `in`.melo.R
+import `in`.melo.ui.theme.ZenithPalette
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,43 +37,38 @@ enum class AppIcon(
     val markLight: Pair<Color, Color>,
     /** The glow behind Home when nothing is playing. */
     val ambient: Color,
+    /** Zenith Music: the theme this icon brings with it. */
+    val palette: ZenithPalette,
 ) {
-    MINT(
-        "LauncherMint", R.drawable.app_icon_preview, R.string.app_icon_mint,
-        markDark = Color(0xFFCBE4D8) to Color(0xFF8FE3BC),
-        markLight = Color(0xFF3F9E7A) to Color(0xFF1C8A5E),
-        ambient = Color(0xFF2FCB8E),
+    // Zenith Music: three themes replace Melo's five icon colours. The mark pairs run from the
+    // Z's lighter top to the theme's accent (the second, which other screens borrow).
+    ZENITH(
+        "LauncherZenith", R.drawable.app_icon_preview_zenith, R.string.app_icon_zenith,
+        markDark = Color(0xFFB2F0EA) to Color(0xFF4FD1C5),
+        markLight = Color(0xFF0D9488) to Color(0xFF0F766E),
+        ambient = ZenithPalette.Zenith.glow,
+        palette = ZenithPalette.Zenith,
     ),
-    ICE(
-        "LauncherIce", R.drawable.app_icon_preview_ice, R.string.app_icon_ice,
-        markDark = Color(0xFFD0E3F1) to Color(0xFF80BDEB),
-        markLight = Color(0xFF4A86BD) to Color(0xFF1F6DB3),
-        ambient = Color(0xFF3B8EEB),
+    NIGHT_SKY(
+        "LauncherNightSky", R.drawable.app_icon_preview_night_sky, R.string.app_icon_night_sky,
+        markDark = Color(0xFFE2D9FF) to Color(0xFFB9A6FF),
+        markLight = Color(0xFF7C5CFF) to Color(0xFF5B3FD1),
+        ambient = ZenithPalette.NightSky.glow,
+        palette = ZenithPalette.NightSky,
     ),
-    AMETHYST(
-        "LauncherAmethyst", R.drawable.app_icon_preview_amethyst, R.string.app_icon_amethyst,
-        markDark = Color(0xFFD6CBE8) to Color(0xFFAA8CE4),
-        markLight = Color(0xFF8063C2) to Color(0xFF6542B9),
-        ambient = Color(0xFF8B5CF0),
-    ),
-    EMERALD(
-        "LauncherEmerald", R.drawable.app_icon_preview_emerald, R.string.app_icon_emerald,
-        markDark = Color(0xFF6FD3A2) to Color(0xFF2DB774),
-        markLight = Color(0xFF207C52) to Color(0xFF199559),
-        ambient = Color(0xFF1F9E62),
-    ),
-    MONO(
-        "LauncherMono", R.drawable.app_icon_preview_mono, R.string.app_icon_mono,
-        markDark = Color(0xFFFFFFFF) to Color(0xFFE4E4E6),
-        markLight = Color(0xFF2A2A2D) to Color(0xFF0B0B0C),
-        ambient = Color(0xFF7D8594),
+    SOLAR(
+        "LauncherSolar", R.drawable.app_icon_preview_solar, R.string.app_icon_solar,
+        markDark = Color(0xFFFFE0B8) to Color(0xFFFFB86B),
+        markLight = Color(0xFFD97706) to Color(0xFFB45309),
+        ambient = ZenithPalette.Solar.glow,
+        palette = ZenithPalette.Solar,
     );
 
     private fun component(context: Context) = ComponentName(context.packageName, "in.melo.$entry")
 
     companion object {
         /** The icon in the manifest that's on until another is chosen. */
-        val Default = MINT
+        val Default = ZENITH
 
         private val live = MutableStateFlow<AppIcon?>(null)
 
