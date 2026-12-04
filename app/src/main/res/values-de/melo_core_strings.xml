@@ -489,8 +489,6 @@
     <string name="search_source_picker_cd">Aktuelle Suche: %1$s. Tippen zum Wechseln der Quelle.</string>
     <string name="settings_privacy_title">Datenschutz</string>
     <string name="settings_privacy_subtitle">Anonyme Wiedergabestatistiken</string>
-    <string name="settings_discord_title">Dem Melo-Discord beitreten</string>
-    <string name="settings_discord_subtitle">Mit der Community sprechen und Release-Updates erhalten.</string>
     <string name="settings_analytics_title">Nutzungsanalysen teilen</string>
     <string name="settings_analytics_subtitle">Teilt Wiedergabestarts, verstrichene Spielzeit, Pufferung und Wiedergabefehler mit Firebase Analytics. Es werden keine Titelnamen, Künstler, Titel-IDs, Suchanfragen oder Kontodaten gesendet. Du kannst dies jederzeit ändern. Unabhängig davon meldet Zenith Music dem Server, solange die App geöffnet ist oder spielt, lediglich mit einer zufälligen ID die öffentliche Hörerzahl.</string>
     <string name="privacy_policy_link">Datenschutzerklärung</string>

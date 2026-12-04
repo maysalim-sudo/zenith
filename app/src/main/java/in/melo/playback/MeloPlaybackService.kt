@@ -85,7 +85,6 @@ class MeloPlaybackService : MediaLibraryService() {
     private val loudnessB = LoudnessProcessor().apply { gainFor = { loudnessGains[it] ?: 1f } }
     private fun activeLoudness() = if (activeFilter === transitionFilterA) loudnessA else loudnessB
     private fun spareLoudness() = if (activeFilter === transitionFilterA) loudnessB else loudnessA
-    private var discord: DiscordPresence? = null
     private var scrobbling: Scrobbling? = null
     private var upgrader: LosslessUpgrader? = null
     // A failure in one of the service's side tasks (read-ahead, recovery, routing) is reported and
@@ -279,7 +278,6 @@ class MeloPlaybackService : MediaLibraryService() {
         preloader = QueuePreloader(this, player, effectsScope, youtube.recent).also { it.start() }
         recovery = PlaybackRecovery(this, player, effectsScope).also { it.start() }
         behavior = PlaybackBehavior(this, player).also { it.start() }
-        discord = DiscordPresence(this, player, effectsScope).also { it.start() }
         scrobbling = Scrobbling(this, player, effectsScope).also { it.start() }
         upgrader = LosslessUpgrader(
             this, player, effectsScope,
@@ -816,7 +814,6 @@ class MeloPlaybackService : MediaLibraryService() {
         behavior?.close(); behavior = null
         preloader?.close(); preloader = null
         recovery?.close(); recovery = null
-        discord?.close(); discord = null
         scrobbling?.close(); scrobbling = null
         upgrader?.close(); upgrader = null
         effectsScope.cancel()

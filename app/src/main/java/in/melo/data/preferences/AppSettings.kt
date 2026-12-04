@@ -180,8 +180,6 @@ data class AppSettings(
     val glassTint: String = "song",
     /** How far the glass is darkened under the tint, 0..1. */
     val glassTintDarkness: Float = 0.3f,
-    /** Discord rich presence. The account itself lives in [`in`.melo.data.discord.DiscordAccountStore]. */
-    val discordRpcEnabled: Boolean = true,
     /** Tracks this short or shorter are never scrobbled. */
     val scrobbleMinDuration: Int = 30,
     /** A listen counts once this share of the track has played, or [scrobbleDelaySeconds], whichever comes first. */
@@ -191,22 +189,6 @@ data class AppSettings(
     val scrobblePrimaryArtistOnly: Boolean = false,
     /** The language lyrics are translated into; blank follows the app language. */
     val lyricsTranslationLanguage: String = "",
-    /** Puts the song title on the bold line of the card instead of the artist. */
-    val discordUseDetails: Boolean = false,
-    val discordShowAudioQuality: Boolean = true,
-    /** Shows the status, activity and button rows. */
-    val discordAdvancedMode: Boolean = false,
-    /** "online", "idle" or "dnd". */
-    val discordStatus: String = "online",
-    /** "listening", "playing", "watching" or "competing". */
-    val discordActivityType: String = "listening",
-    /** Empty: the app's name. */
-    val discordActivityName: String = "",
-    val discordButton1Text: String = "",
-    val discordButton1Visible: Boolean = true,
-    val discordButton2Text: String = "",
-    val discordButton2Visible: Boolean = true,
-    val discordInfoDismissed: Boolean = false,
 ) {
     fun actions(page: DetailPage): List<ActionSlot> =
         DetailActions.decode(page, if (page == DetailPage.ALBUM) albumActions else playlistActions)
@@ -268,13 +250,6 @@ data class AppSettings(
         .put("scrobbleDelaySeconds", scrobbleDelaySeconds).put("scrobbleNowPlaying", scrobbleNowPlaying)
         .put("scrobblePrimaryArtistOnly", scrobblePrimaryArtistOnly)
         .put("lyricsTranslationLanguage", lyricsTranslationLanguage)
-        .put("discordRpcEnabled", discordRpcEnabled).put("discordUseDetails", discordUseDetails)
-        .put("discordShowAudioQuality", discordShowAudioQuality).put("discordAdvancedMode", discordAdvancedMode)
-        .put("discordStatus", discordStatus).put("discordActivityType", discordActivityType)
-        .put("discordActivityName", discordActivityName)
-        .put("discordButton1Text", discordButton1Text).put("discordButton1Visible", discordButton1Visible)
-        .put("discordButton2Text", discordButton2Text).put("discordButton2Visible", discordButton2Visible)
-        .put("discordInfoDismissed", discordInfoDismissed)
 
     companion object {
         const val THEME_SYSTEM = "system"
@@ -423,26 +398,12 @@ data class AppSettings(
                 glassSaturation = json.optDouble("glassSaturation", d.glassSaturation.toDouble()).toFloat().coerceIn(0f, 2f),
                 glassTint = `in`.melo.ui.glass.MeloGlassTint.of(json.optString("glassTint", d.glassTint)).key,
                 glassTintDarkness = json.optDouble("glassTintDarkness", d.glassTintDarkness.toDouble()).toFloat().coerceIn(0f, 1f),
-                discordRpcEnabled = json.optBoolean("discordRpcEnabled", d.discordRpcEnabled),
                 scrobbleMinDuration = json.optInt("scrobbleMinDuration", d.scrobbleMinDuration).coerceIn(0, 600),
                 scrobbleDelayPercent = json.optDouble("scrobbleDelayPercent", d.scrobbleDelayPercent.toDouble()).toFloat().coerceIn(0.1f, 1f),
                 scrobbleDelaySeconds = json.optInt("scrobbleDelaySeconds", d.scrobbleDelaySeconds).coerceIn(30, 600),
                 scrobbleNowPlaying = json.optBoolean("scrobbleNowPlaying", d.scrobbleNowPlaying),
                 scrobblePrimaryArtistOnly = json.optBoolean("scrobblePrimaryArtistOnly", d.scrobblePrimaryArtistOnly),
                 lyricsTranslationLanguage = json.optString("lyricsTranslationLanguage", d.lyricsTranslationLanguage),
-                discordUseDetails = json.optBoolean("discordUseDetails", d.discordUseDetails),
-                discordShowAudioQuality = json.optBoolean("discordShowAudioQuality", d.discordShowAudioQuality),
-                discordAdvancedMode = json.optBoolean("discordAdvancedMode", d.discordAdvancedMode),
-                discordStatus = json.optString("discordStatus", d.discordStatus)
-                    .takeIf { it in setOf("online", "idle", "dnd") } ?: d.discordStatus,
-                discordActivityType = json.optString("discordActivityType", d.discordActivityType)
-                    .takeIf { it in setOf("listening", "playing", "watching", "competing") } ?: d.discordActivityType,
-                discordActivityName = json.optString("discordActivityName", d.discordActivityName),
-                discordButton1Text = json.optString("discordButton1Text", d.discordButton1Text),
-                discordButton1Visible = json.optBoolean("discordButton1Visible", d.discordButton1Visible),
-                discordButton2Text = json.optString("discordButton2Text", d.discordButton2Text),
-                discordButton2Visible = json.optBoolean("discordButton2Visible", d.discordButton2Visible),
-                discordInfoDismissed = json.optBoolean("discordInfoDismissed", d.discordInfoDismissed),
             )
         }
     }

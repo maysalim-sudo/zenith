@@ -500,8 +500,6 @@
     <string name="settings_search_sources_subtitle">Affichez la ligne de raccourcis des sources au-dessus des résultats. Touchez l’icône dans l’en-tête pour changer de source.</string>
     <string name="search_source_picker_cd">Recherche actuelle : %1$s. Touchez pour changer de source.</string>
     <string name="settings_privacy_title">Confidentialité</string>
-    <string name="settings_discord_title">Rejoindre le Discord de Melo</string>
-    <string name="settings_discord_subtitle">Échangez avec la communauté et recevez les nouveautés.</string>
     <string name="settings_privacy_subtitle">Statistiques de lecture anonymes</string>
     <string name="settings_analytics_title">Partager les données d’utilisation</string>
     <string name="settings_analytics_subtitle">Partage les démarrages de lecture, le temps écoulé pendant que le lecteur indique une lecture active, la mise en mémoire tampon et les erreurs de lecture avec Firebase Analytics. Aucun titre, artiste, identifiant de piste, texte de recherche ni détail de compte n’est envoyé. Vous pouvez modifier ce réglage à tout moment. Par ailleurs, Zenith Music indique toujours à son serveur quand l’app est ouverte ou en lecture, avec un simple identifiant aléatoire, pour le décompte public des auditeurs.</string>

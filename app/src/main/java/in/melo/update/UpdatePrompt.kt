@@ -139,11 +139,6 @@ internal fun UpdatePrompt() {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release?.page ?: GitHubRelease.LATEST_PAGE))) }
         catch (_: android.content.ActivityNotFoundException) { }
     }
-    fun joinDiscord() {
-        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/h3Hzk4seXj"))) }
-        catch (_: android.content.ActivityNotFoundException) { }
-        updater.dismiss()
-    }
 
     // A release on screen gets the full card; it stays up from the offer through the download
     // to the install, with only its lower half changing.
@@ -158,10 +153,6 @@ internal fun UpdatePrompt() {
             onNotToday = updater::dontRemindToday,
             onReleasePage = ::openRelease,
         )
-        return
-    }
-    if (state == UpdateState.CommunityInvite) {
-        CommunityCard(onJoin = ::joinDiscord, onDismiss = updater::dismiss)
         return
     }
 
@@ -354,7 +345,6 @@ private fun ReleaseCard(
 }
 
 private val BadgeShape = RoundedCornerShape(20.dp)
-private val DiscordBlurple = Color(0xFF5865F2)
 
 /** A card's badge, on a soft glow of [glow] that reaches past it without taking room. */
 @Composable
@@ -375,67 +365,6 @@ private fun GlowBadge(glow: Color, content: @Composable () -> Unit) {
         },
         contentAlignment = Alignment.Center,
     ) { content() }
-}
-
-/** The invitation to the Discord server, shown once after an update. */
-@Composable
-private fun CommunityCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
-    MeloDialogFrame(onDismissRequest = onDismiss, maxWidth = 360.dp) { colors ->
-        Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            GlowBadge(DiscordBlurple) {
-                Box(
-                    Modifier.size(72.dp).clip(BadgeShape).background(DiscordBlurple),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_discord),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(38.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(22.dp))
-            Text(
-                text = stringResource(R.string.community_invite_eyebrow).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-                color = if (LocalMeloDarkTheme.current) Color(0xFF9AA2FF) else DiscordBlurple,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.community_invite_title),
-                color = colors.label,
-                fontSize = 26.sp,
-                lineHeight = 31.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.community_invite_message),
-                color = colors.secondaryLabel,
-                fontSize = 14.5.sp,
-                lineHeight = 21.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 14.dp)) {
-            MeloButton(
-                text = stringResource(R.string.community_invite_join),
-                onClick = onJoin,
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = DiscordBlurple,
-                contentColor = Color.White,
-            )
-            SecondaryRow(colors, stringResource(R.string.community_invite_later) to onDismiss)
-        }
-    }
 }
 
 /** The notes, scrolling under soft edges once they outgrow the card. */

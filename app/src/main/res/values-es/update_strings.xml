@@ -30,9 +30,4 @@
     <string name="update_progress_of">%1$s de %2$s MB</string>
     <string name="update_notes_subtitle">Esto es lo que cambió en esta versión.</string>
     <string name="update_continue">Continuar</string>
-    <string name="community_invite_eyebrow">Comunidad</string>
-    <string name="community_invite_title">Únete a la comunidad de Melo</string>
-    <string name="community_invite_message">Gracias por actualizar Melo. Únete a nosotros en Discord para compartir comentarios, obtener ayuda y estar al día.</string>
-    <string name="community_invite_join">Unirse a Discord</string>
-    <string name="community_invite_later">Quizás más tarde</string>
 </resources>
