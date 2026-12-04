@@ -15,12 +15,12 @@
     <string name="update_downloaded">%1$s MB heruntergeladen</string>
     <string name="update_ready">Bereit zur Installation</string>
     <string name="update_install">Installieren</string>
-    <string name="update_install_description">Android wird dich bitten, das Update zu bestätigen. Falls nötig, erlaube Melo das Installieren von Apps und kehre hierher zurück, um fortzufahren.</string>
+    <string name="update_install_description">Android wird dich bitten, das Update zu bestätigen. Falls nötig, erlaube Zenith Music das Installieren von Apps und kehre hierher zurück, um fortzufahren.</string>
     <string name="update_failed_title">Update nicht verfügbar</string>
     <string name="update_check_failed">Es konnte nicht nach Updates gesucht werden. Versuche es erneut oder öffne die Release-Seite.</string>
     <string name="update_download_failed">Das Update konnte nicht heruntergeladen oder überprüft werden. Versuche es erneut oder öffne die Release-Seite.</string>
     <string name="update_current_title">Auf dem neuesten Stand</string>
-    <string name="update_current_description">Melo %1$s. Es ist keine neuere Version verfügbar.</string>
+    <string name="update_current_description">Zenith Music %1$s. Es ist keine neuere Version verfügbar.</string>
     <string name="update_now">Jetzt aktualisieren</string>
     <string name="update_not_today">Heute nicht</string>
     <string name="update_eyebrow_new">Neue Version</string>

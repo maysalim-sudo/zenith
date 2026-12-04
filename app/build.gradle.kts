@@ -15,12 +15,12 @@ if (file("google-services.json").isFile && !project.hasProperty("meloTestApplica
     apply(plugin = "com.google.firebase.crashlytics")
 }
 
-val updateRepository = providers.gradleProperty("meloUpdateRepository").getOrElse("aarush-io/melo")
+val updateRepository = providers.gradleProperty("meloUpdateRepository").getOrElse("maysalim-sudo/zenith-music")
 require(updateRepository.isEmpty() || updateRepository.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) {
     "meloUpdateRepository must be owner/repository"
 }
 val statsEndpoint = providers.gradleProperty("meloStatsEndpoint")
-    .getOrElse("https://api.melo.aarushsagar.com/api/presence")
+    .getOrElse("") // Zenith Music: Melo's live listener counter is off
 require(statsEndpoint.isEmpty() || statsEndpoint.matches(Regex("https://[A-Za-z0-9.-]+/api/presence"))) {
     "meloStatsEndpoint must be an HTTPS /api/presence URL"
 }
@@ -45,7 +45,7 @@ android {
 
     defaultConfig {
         // A separate installation keeps the regular account and downloads intact during device tests.
-        applicationId = providers.gradleProperty("meloTestApplicationId").getOrElse("in.melo")
+        applicationId = providers.gradleProperty("meloTestApplicationId").getOrElse("app.zenith.music")
         minSdk = 26
         targetSdk = 36
         versionCode = 11

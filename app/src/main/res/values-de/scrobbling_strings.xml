@@ -31,7 +31,7 @@
     <string name="scrobbling_api_key">API-Schlüssel</string>
     <string name="scrobbling_api_secret">Gemeinsames Geheimnis</string>
     <string name="scrobbling_key_needed">%1$s benötigt einen eigenen API-Schlüssel. Erstelle einen auf der Website und füge ihn hier ein.</string>
-    <string name="scrobbling_key_optional">Optional: Deinen eigenen %1$s-API-Schlüssel statt Melos verwenden.</string>
+    <string name="scrobbling_key_optional">Optional: Deinen eigenen %1$s-API-Schlüssel statt des Schlüssels von Zenith Music verwenden.</string>
     <string name="scrobbling_key_required">Für diesen Dienst sind ein API-Schlüssel und ein gemeinsames Geheimnis erforderlich.</string>
     <string name="scrobbling_use_own_key">Eigenen API-Schlüssel verwenden</string>
     <string name="scrobbling_get_key">API-Schlüssel holen</string>

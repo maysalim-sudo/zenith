@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Zenith Music is a fork of Melo by aarush-io, licensed under GPL-3.0.** Upstream: https://github.com/aarush-io/melo. Everything below is Melo's README, kept as is; Melo's licence, copyright notices and third-party notices are unchanged.
+
 <div align="center">
 
 <picture>

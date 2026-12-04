@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zenith Music's own strings. Kept apart from Melo's files so upstream merges stay clean. -->
+<resources>
+    <string name="zenith_about_title">Sobre o Zenith Music</string>
+    <string name="zenith_fork_notice">Zenith Music é um fork do Melo de aarush-io, licenciado sob a GPL-3.0</string>
+</resources>

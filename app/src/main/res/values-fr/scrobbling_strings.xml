@@ -31,7 +31,7 @@
     <string name="scrobbling_api_key">Clé d’API</string>
     <string name="scrobbling_api_secret">Secret partagé</string>
     <string name="scrobbling_key_needed">%1$s nécessite votre propre clé d’API. Créez-en une sur son site et collez-la ici.</string>
-    <string name="scrobbling_key_optional">Facultatif : utiliser votre propre clé d’API %1$s au lieu de celle de Melo.</string>
+    <string name="scrobbling_key_optional">Facultatif : utiliser votre propre clé d’API %1$s au lieu de celle de Zenith Music.</string>
     <string name="scrobbling_key_required">Une clé d’API et un secret partagé sont requis pour ce service.</string>
     <string name="scrobbling_use_own_key">Utiliser ma propre clé d’API</string>
     <string name="scrobbling_get_key">Obtenir une clé d’API</string>

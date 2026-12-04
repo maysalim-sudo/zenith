@@ -22,7 +22,7 @@ internal data class GitHubRelease(
         val REPOSITORY = BuildConfig.UPDATE_REPOSITORY
         val LATEST_PAGE = "https://github.com/$REPOSITORY/releases/latest"
         val API = "https://api.github.com/repos/$REPOSITORY/releases"
-        private const val TV_PREFIX = "Melo-TV-"
+        private const val TV_PREFIX = "Zenith-Music-TV-"
 
         fun parse(json: String, repository: String = REPOSITORY, tv: Boolean = BuildConfig.IS_TV): GitHubRelease? {
             if (repository.isBlank()) return null
@@ -44,7 +44,7 @@ internal data class GitHubRelease(
             }
             // Never guess between split builds, alternative signing keys or architectures.
             // The TV app takes only its own APK; the phone app never takes the TV one.
-            val expected = if (tv) "Melo-TV-v${Version.parse(tag)}.apk" else "Melo-v${Version.parse(tag)}.apk"
+            val expected = if (tv) "Zenith-Music-TV-v${Version.parse(tag)}.apk" else "Zenith-Music-v${Version.parse(tag)}.apk"
             val apk = apks.singleOrNull { it.name.equals(expected, ignoreCase = true) }
                 ?: if (tv) null else apks.filterNot { it.name.startsWith(TV_PREFIX, ignoreCase = true) }.singleOrNull()
             return GitHubRelease(tag, root.optString("body").takeUnless { it == "null" }.orEmpty(), page, apk)

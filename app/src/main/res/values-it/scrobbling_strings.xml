@@ -31,7 +31,7 @@
     <string name="scrobbling_api_key">Chiave API</string>
     <string name="scrobbling_api_secret">Segreto condiviso</string>
     <string name="scrobbling_key_needed">%1$s richiede una tua chiave API. Creane una sul suo sito e incollala qui.</string>
-    <string name="scrobbling_key_optional">Facoltativo: usa la tua chiave API di %1$s invece di quella di Melo.</string>
+    <string name="scrobbling_key_optional">Facoltativo: usa la tua chiave API di %1$s invece di quella di Zenith Music.</string>
     <string name="scrobbling_key_required">Per questo servizio servono una chiave API e un segreto condiviso.</string>
     <string name="scrobbling_use_own_key">Usa la mia chiave API</string>
     <string name="scrobbling_get_key">Ottieni una chiave API</string>

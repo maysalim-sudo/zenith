@@ -6,11 +6,11 @@
     <string name="melo_intro">Place à la musique.</string>
     <string name="melo_intro_sources">Spotify. YouTube Music. Vos fichiers.\nTout simplement réunis.</string>
     <string name="melo_edition">MELO / LA MUSIQUE, SIMPLEMENT</string>
-    <string name="melo_updates_unavailable">Les mises à jour de Melo ne sont pas configurées pour cette version.</string>
+    <string name="melo_updates_unavailable">Les mises à jour de Zenith Music ne sont pas configurées pour cette version.</string>
     <string name="melo_previous">Piste précédente</string>
     <string name="melo_next">Piste suivante</string>
     <string name="melo_pause">Pause</string>
-    <string name="melo_player_description">Lecteur Melo : %1$s</string>
+    <string name="melo_player_description">Lecteur Zenith Music : %1$s</string>
     <string name="melo_home_compact_title">Écouter maintenant</string>
     <string name="melo_cover_of">Pochette de %1$s</string>
     <string name="melo_connecting">Connexion à l’appareil…</string>

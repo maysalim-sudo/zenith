@@ -25,9 +25,9 @@ class GitHubReleaseTest {
     }
 
     @Test fun selectsReleaseApkInsteadOfChecksumsAndRendersNotes() {
-        val apk = asset("Melo-v1.3.0.apk").put("digest", "sha256:" + "ab".repeat(32))
-        val release = parse(release(apk, asset("Melo-v1.3.0.apk.sha256")).toString())!!
-        assertEquals("Melo-v1.3.0.apk", release.apk!!.name)
+        val apk = asset("Zenith-Music-v1.3.0.apk").put("digest", "sha256:" + "ab".repeat(32))
+        val release = parse(release(apk, asset("Zenith-Music-v1.3.0.apk.sha256")).toString())!!
+        assertEquals("Zenith-Music-v1.3.0.apk", release.apk!!.name)
         assertEquals("ab".repeat(32), release.apk!!.sha256)
         assertEquals("## Added\n- Updates", release.notes)
     }
@@ -53,7 +53,7 @@ class GitHubReleaseTest {
     @Test fun rejectsBadDigestsAndDoesNotGuessBetweenAlternativeBuilds() {
         assertNull(parse(release(asset("app.apk").put("digest", "sha256:abc")).toString())!!.apk)
         assertNull(parse(release(asset("arm.apk"), asset("x86.apk")).toString())!!.apk)
-        assertEquals("Melo-v1.3.0.apk", parse(release(asset("arm.apk"), asset("Melo-v1.3.0.apk")).toString())!!.apk!!.name)
+        assertEquals("Zenith-Music-v1.3.0.apk", parse(release(asset("arm.apk"), asset("Zenith-Music-v1.3.0.apk")).toString())!!.apk!!.name)
         assertNull(parse(release(asset("app.apk").put("state", "new")).toString())!!.apk)
     }
 
@@ -64,21 +64,21 @@ class GitHubReleaseTest {
     }
 
     @Test fun unconfiguredBuildCannotReadUpstreamReleases() {
-        assertNull(GitHubRelease.parse(release(asset("Melo-v1.3.0.apk")).toString(), ""))
+        assertNull(GitHubRelease.parse(release(asset("Zenith-Music-v1.3.0.apk")).toString(), ""))
     }
 
     @Test fun repositoryUrlComparisonIsCaseInsensitive() {
-        val upstream = release(asset("Melo-v1.3.0.apk").put("browser_download_url",
-            "https://github.com/aarush-io/melo/releases/download/v1.3.0/Melo-v1.3.0.apk"))
-        assertEquals("Melo-v1.3.0.apk", parse(upstream.toString())!!.apk?.name)
+        val upstream = release(asset("Zenith-Music-v1.3.0.apk").put("browser_download_url",
+            "https://github.com/aarush-io/melo/releases/download/v1.3.0/Zenith-Music-v1.3.0.apk"))
+        assertEquals("Zenith-Music-v1.3.0.apk", parse(upstream.toString())!!.apk?.name)
     }
 
     @Test fun phoneAndTvAppsEachTakeOnlyTheirOwnApk() {
-        val both = release(asset("Melo-v1.3.0.apk"), asset("Melo-TV-v1.3.0.apk")).toString()
-        assertEquals("Melo-v1.3.0.apk", parse(both)!!.apk!!.name)
-        assertEquals("Melo-TV-v1.3.0.apk", parse(both, tv = true)!!.apk!!.name)
-        assertNull(parse(release(asset("Melo-v1.3.0.apk")).toString(), tv = true)!!.apk)
-        assertNull(parse(release(asset("Melo-TV-v1.3.0.apk")).toString())!!.apk)
+        val both = release(asset("Zenith-Music-v1.3.0.apk"), asset("Zenith-Music-TV-v1.3.0.apk")).toString()
+        assertEquals("Zenith-Music-v1.3.0.apk", parse(both)!!.apk!!.name)
+        assertEquals("Zenith-Music-TV-v1.3.0.apk", parse(both, tv = true)!!.apk!!.name)
+        assertNull(parse(release(asset("Zenith-Music-v1.3.0.apk")).toString(), tv = true)!!.apk)
+        assertNull(parse(release(asset("Zenith-Music-TV-v1.3.0.apk")).toString())!!.apk)
     }
 
     private fun parse(json: String, tv: Boolean = false) = GitHubRelease.parse(json, "aarush-io/Melo", tv)
