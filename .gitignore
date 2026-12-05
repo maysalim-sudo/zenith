@@ -24,3 +24,6 @@ dist/
 
 # Native build output (CMake)
 .cxx/
+
+# Zenith Music: local release output
+release-linux/

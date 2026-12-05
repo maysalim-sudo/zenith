@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import coil.imageLoader
-import `in`.melo.presentation.components.PrivacyPolicyLink
 import `in`.melo.presentation.components.meloPanel
 import `in`.melo.presentation.components.MeloButton
 import `in`.melo.presentation.components.MeloButtonSize
@@ -81,7 +80,6 @@ import `in`.melo.presentation.components.MeloCard
 import `in`.melo.presentation.components.MeloIconButton
 import `in`.melo.R
 import `in`.melo.MeloModel
-import `in`.melo.data.UsageAnalytics
 import `in`.melo.data.preferences.AlbumArtPaletteStyle
 import `in`.melo.data.preferences.AppSettings
 import `in`.melo.data.preferences.lyricsProviderList
@@ -938,7 +936,7 @@ private fun DataSettings(model: MeloModel, navController: NavHostController) {
             subtitle = stringResource(R.string.backup_export_subtitle),
             icon = { Icon(meloPainter(R.drawable.outline_save_24), null, tint = MaterialTheme.colorScheme.secondary) },
             primaryActionLabel = stringResource(R.string.backup_export_action),
-            onPrimaryAction = { exportLauncher.launch("melo-backup.json") },
+            onPrimaryAction = { exportLauncher.launch("zenith-music-backup.json") },
         )
         ActionSettingsItem(
             title = stringResource(R.string.settings_import_backup_title),
@@ -948,29 +946,8 @@ private fun DataSettings(model: MeloModel, navController: NavHostController) {
             onPrimaryAction = { importLauncher.launch(arrayOf("application/json")) },
         )
         }
-        SettingsSection(title = stringResource(R.string.settings_privacy_title)) {
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_analytics_title),
-                subtitle = stringResource(R.string.settings_analytics_subtitle),
-                checked = settings.analyticsEnabled,
-                onCheckedChange = { enabled ->
-                    model.ui.updateSettings { it.copy(analyticsEnabled = enabled) }
-                    UsageAnalytics.setEnabled(context, enabled)
-                },
-                leadingIcon = { Icon(MeloIcons.Lock, null, tint = MaterialTheme.colorScheme.secondary) },
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_crash_reports_title),
-                subtitle = stringResource(R.string.settings_crash_reports_subtitle),
-                checked = settings.crashReportsEnabled,
-                onCheckedChange = { enabled ->
-                    model.ui.updateSettings { it.copy(crashReportsEnabled = enabled) }
-                    `in`.melo.data.CrashReporting.setEnabled(enabled)
-                },
-                leadingIcon = { Icon(MeloIcons.Lock, null, tint = MaterialTheme.colorScheme.secondary) },
-            )
-        }
-        SettingsSearchable(stringResource(R.string.settings_privacy_title), stringResource(R.string.privacy_policy_link)) { PrivacyPolicyLink() }
+        // Zenith Music: no Privacy section. Firebase and the listener counter are off, so there is
+        // nothing to switch, and Melo's privacy policy does not describe this app.
     }
 }
 

@@ -153,7 +153,8 @@ fun OnboardingHost(onShowLibrary: (Boolean) -> Unit) {
         val due = withContext(Dispatchers.IO) { Onboarding.shouldShow(context) }
         if (!due) return@LaunchedEffect
         delay(START_DELAY_MS)
-        step = OnboardingStep.CONSENT
+        // Zenith Music: no analytics question; nothing is collected, so the tour starts at the welcome.
+        step = OnboardingStep.WELCOME
     }
     val current = step ?: return
 

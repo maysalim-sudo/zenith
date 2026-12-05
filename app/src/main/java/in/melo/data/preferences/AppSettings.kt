@@ -205,7 +205,7 @@ data class AppSettings(
     val discordButton1Text: String = "",
     val discordButton1Visible: Boolean = true,
     val discordButton2Text: String = "",
-    val discordButton2Visible: Boolean = true,
+    val discordButton2Visible: Boolean = false, // Zenith Music: off until the project page exists.
     val discordInfoDismissed: Boolean = false,
 ) {
     fun actions(page: DetailPage): List<ActionSlot> =
