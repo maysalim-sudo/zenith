@@ -406,7 +406,7 @@ components:
 
 The shared design for every Zenith app: **Zenith Music** (Android, a fork of Melo), **Zenith Tracker**, **Zenith Streaming** and the **Zenith website**. Zenith Music is the reference: its values were measured from the code in the December 2026 audit (`design/audit-2026-12/`). The other apps move toward this file.
 
-Status: alpha. Two decisions are still Salim's, marked **Decision** below: the typeface, and green vs. accent switches.
+Status: alpha. Decided by Salim on 2026-12-05: **Inter** is the family font, and **switches use the theme accent**. This file is the base of a new suite: Zenith Tracker and Zenith Streaming take on Zenith Music's design and UX features, and the website is rebuilt on it.
 
 ## Overview
 
@@ -458,7 +458,7 @@ Every accent passes 4.5:1 on its page and its light-mode twin passes 4.5:1 on wh
 
 ## Typography
 
-**Decision (Salim):** Zenith Music currently ships Apple's SF Pro Display, which isn't licensed for Android or the web. This file proposes **Inter**, which is free (OFL), has very similar metrics and works everywhere: Android, web and React Native. The fallback is `system-ui, -apple-system, Roboto, sans-serif`. The current Zenith website uses the system font stack; it moves to Inter too.
+**Inter** is the family font (decided 2026-12-05). It's free (OFL), close to SF Pro and works everywhere: Android, web and React Native. The fallback is `system-ui, -apple-system, Roboto, sans-serif`. It replaces Apple's SF Pro Display in Zenith Music, which isn't licensed for Android or the web, and the system font on the current website. Inter runs slightly wider than SF Pro, so keep the negative tracking in the table.
 
 The wordmark is **Doto** (OFL) in capitals, as a dot-matrix "ZENITH MUSIC", "ZENITH TRACKER" and so on.
 
@@ -536,7 +536,7 @@ All controls share one recipe: glass or surface-3 fill, no ripple, press = scale
 - **Chip:** drawn 34, touch 48. Selected = accent fill. On artwork-tinted pages, chips use glass with the page accent at 86 %.
 - **List row** (72) and **grouped list** (surface-2, radius 18, hairlines at the text edge, rows inside are flat). Long-press starts selection; a numbered badge shows the order.
 - **Text field** 46 (radius 12) with a caption label above. **Search field** 40 pill with a clear button that fades in over 150 ms.
-- **Switch** 64 × 28 track, 40 × 24 thumb. Press stretches the thumb ×1.18 from the edge it's leaving. **Decision (Salim):** Zenith Music uses system green for "on"; this file proposes the theme accent, so Night Sky and Solar get their own switches.
+- **Switch** 64 × 28 track, 40 × 24 thumb. Press stretches the thumb ×1.18 from the edge it's leaving. "On" is the theme accent (decided 2026-12-05), so Night Sky and Solar get their own switches. Zenith Music's system green is to be replaced.
 - **Segmented control:** surface-3 track (radius 10, padding 4), white thumb with black label. Touch height at least 48 (today's 36 is too small).
 - **Selection pill** (tab bar and segmented control): it lifts while moving (+9 in height, a lens ×1.2), stretches with acceleration (±12 %), overshoots a little and lands flat. Travel spring stiffness 280, damping 31.4; lift stiffness 250, damping 19–22. Reduced motion makes it snap.
 - **Menu:** hangs from its button, grows from the button's centre, 220–280 wide, radius 26, rows 44, icons trailing at 20. Taps between rows stay on the menu; tap outside closes it.
@@ -603,6 +603,16 @@ Export from this file with `npx @google/design.md export --format css-tailwind D
 
 ## Migration notes
 
-- **Zenith Music:** already on these colours. Still to do: the font (Inter), switch colour, menus and sheets taking theme surfaces, one disabled opacity, and routing raw sizes and durations through tokens over time (lightly, to keep Melo merges easy).
+- **Zenith Music:** already on these colours. Still to do: switch to Inter, accent switches, menus and sheets taking theme surfaces, one disabled opacity, and routing raw sizes and durations through tokens over time (lightly, to keep Melo merges easy).
 - **Zenith website** (Zenith app repo): today it uses teal #80CBC4 / #26A69A on #0E1111 with the system font. It moves to #4FD1C5 on #07090A, Inter, and these radii (its 8 / 12 / 16 / 22 become 8 / 12 / 16 / 22 from this ladder, so they already match).
-- **Zenith Tracker and Streaming:** adopt the palette slots, the type scale and the component recipes; keep their own logo sign (dot, play mark).
+- **Zenith Tracker and Streaming:** adopt the palette slots, the type scale and the component recipes, and keep their own logo sign (dot, play mark). They also take on these Zenith Music features:
+  - the liquid selection pill (tab bar, segmented control)
+  - pages tinted by their poster or cover, with the 4.5:1 text check
+  - the cover-blend change between items
+  - named haptics
+  - swipes with resistance, and undo bars instead of confirmations
+  - the grouped settings list with search across every page
+  - the small control kit (buttons, fields, menu, snackbar, top bar) in glass
+  - the Glass, Frost and Solid fallback chain
+  - the logo generator
+- **Zenith website:** rebuilt from scratch on this file, as the home of the whole suite.
