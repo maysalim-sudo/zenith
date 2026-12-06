@@ -546,7 +546,7 @@
     <string name="settings_data_subtitle">Sauvegarde, restauration et confidentialité</string>
     <string name="settings_group_about">À propos</string>
     <string name="settings_app_icon_title">Icône de l’app</string>
-    <string name="settings_app_icon_footer">L’écran d’accueil peut mettre un instant à afficher la nouvelle icône.</string>
+    <string name="settings_app_icon_footer">L’app change tout de suite. L’icône de l’écran d’accueil change quand tu quittes l’app.</string>
     <string name="settings_quality_footer">Le mode sans perte demande un module qui propose des copies sans perte, pour la lecture et les téléchargements sans perte.</string>
     <string name="audio_quality_low">Basse</string>
     <string name="audio_quality_high">Élevée</string>

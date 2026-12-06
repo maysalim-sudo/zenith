@@ -535,7 +535,7 @@
     <string name="settings_group_app">Aplicación</string>
     <string name="settings_group_about">Acerca de</string>
     <string name="settings_app_icon_title">Icono de la app</string>
-    <string name="settings_app_icon_footer">Tu pantalla de inicio puede tardar un momento en mostrar el nuevo icono.</string>
+    <string name="settings_app_icon_footer">La app cambia ahora. El icono de la pantalla de inicio cambia cuando sales de la app.</string>
     <string name="settings_quality_footer">Sin pérdida necesita un complemento que ofrezca copias sin pérdida, para la reproducción y las descargas sin pérdida.</string>
     <string name="audio_quality_low">Baja</string>
     <string name="audio_quality_high">Alta</string>

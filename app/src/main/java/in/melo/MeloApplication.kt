@@ -33,6 +33,7 @@ class MeloApplication : Application(), ImageLoaderFactory {
         `in`.melo.data.diagnostics.DiagnosticLog.catchCrashes()
         `in`.melo.data.diagnostics.DiagnosticLog.recordPastExits(this)
         NetworkMonitor.start(this)
+        `in`.melo.data.AppIcon.install(this)
         `in`.melo.utils.Formats.init(this)
         `in`.melo.data.settings.MixSettings.bind(this)
         `in`.melo.playback.smart.AutomixModels.install(this)

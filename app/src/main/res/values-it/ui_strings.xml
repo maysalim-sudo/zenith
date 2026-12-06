@@ -535,7 +535,7 @@
     <string name="settings_group_app">App</string>
     <string name="settings_group_about">Informazioni</string>
     <string name="settings_app_icon_title">Icona app</string>
-    <string name="settings_app_icon_footer">La schermata Home potrebbe impiegare un momento per mostrare la nuova icona.</string>
+    <string name="settings_app_icon_footer">L’app cambia subito. L’icona nella schermata Home cambia quando esci dall’app.</string>
     <string name="settings_quality_footer">Lossless richiede un\’estensione che offra copie lossless, per la riproduzione e i download lossless.</string>
     <string name="audio_quality_low">Bassa</string>
     <string name="audio_quality_high">Alta</string>

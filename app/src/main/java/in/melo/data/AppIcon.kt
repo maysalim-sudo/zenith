@@ -14,6 +14,9 @@ import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import `in`.melo.R
 import `in`.melo.ui.theme.ZenithPalette
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,8 +81,19 @@ enum class AppIcon(
             return live.asStateFlow()
         }
 
-        /** The icon the launcher is showing now. */
+        private const val PREFS = "app_icon"
+        private const val KEY_CHOSEN = "chosen"
+
+        /** The icon chosen last: the launcher may still show the old one until the app is left. */
         fun current(context: Context): AppIcon {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CHOSEN, null)
+                ?.let { name -> entries.firstOrNull { it.name == name } }
+                ?.let { return it }
+            return onLauncher(context)
+        }
+
+        /** The icon the launcher is showing now. */
+        private fun onLauncher(context: Context): AppIcon {
             val pm = context.packageManager
             entries.firstOrNull {
                 pm.getComponentEnabledSetting(it.component(context)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
@@ -88,10 +102,30 @@ enum class AppIcon(
         }
 
         /**
-         * Puts [icon] on the home screen. The new entry goes on before the others go off, so there's
-         * never a moment with no way into Melo from the launcher.
+         * Chooses [icon]: the app takes its colours at once, and the home-screen icon follows when
+         * the app goes to the background. Switching the launcher entry while the app is open would
+         * make Android close every screen opened through the old entry, even with DONT_KILL_APP.
          */
         fun apply(context: Context, icon: AppIcon) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CHOSEN, icon.name).apply()
+            live.value = icon
+        }
+
+        /** Call once from Application.onCreate: puts the chosen icon on the launcher each time the app is left. */
+        fun install(context: Context) {
+            val app = context.applicationContext
+            ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) = syncLauncher(app)
+            })
+        }
+
+        /**
+         * Puts the chosen icon on the home screen. The new entry goes on before the others go off,
+         * so there's never a moment with no way into the app from the launcher.
+         */
+        private fun syncLauncher(context: Context) {
+            val icon = current(context)
+            if (icon == onLauncher(context)) return
             val pm = context.packageManager
             pm.setComponentEnabledSetting(
                 icon.component(context),
@@ -105,7 +139,6 @@ enum class AppIcon(
                     PackageManager.DONT_KILL_APP,
                 )
             }
-            live.value = icon
         }
     }
 }
