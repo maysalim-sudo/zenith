@@ -11,7 +11,7 @@ import { isAdult, isBlocked } from '@/sources/safety';
 import { SITES, siteOf } from '@/sources/sites';
 import type { ChapterRef, SourceId } from '@/sources/types';
 import { seenChapters, SHELVES, useLibrary } from '@/store/library';
-import { markChaptersRead, useProgress } from '@/store/progress';
+import { markChaptersRead, readUpToHere, useProgress } from '@/store/progress';
 import { setSettings, useSettings } from '@/store/settings';
 import { Button, Chip, EmptyState, IconButton, Press, Row, SearchField, Sheet, Skeleton, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
@@ -46,11 +46,7 @@ export default function TitleScreen() {
     if (saved && chapters.data) seenChapters(url, chapters.data.length);
   }, [saved, chapters.data, url]);
 
-  // The site's list is newest first: "before" a chapter is everything after it in that list.
-  const earlier = (c: ChapterRef) => {
-    const all = chapters.data ?? [];
-    return all.slice(all.findIndex((x) => x.url === c.url)).map((x) => x.url);
-  };
+  // The site's list is newest first: "after" a chapter is everything before it in that list.
   const later = (c: ChapterRef) => {
     const all = chapters.data ?? [];
     return all.slice(0, all.findIndex((x) => x.url === c.url) + 1).map((x) => x.url);
@@ -184,7 +180,12 @@ export default function TitleScreen() {
             ) : (
               <Row title="Mark as read" icon={Check} onPress={() => (markChaptersRead(url, [marking.url], true), setMarking(null))} />
             )}
-            <Row title="Mark this and all before it as read" icon={CheckCheck} onPress={() => (markChaptersRead(url, earlier(marking), true), setMarking(null))} />
+            <Row
+              title="I've read up to here"
+              subtitle="Marks this and every chapter before it read, and picks up at the next one"
+              icon={CheckCheck}
+              onPress={() => (readUpToHere(url, chapters.data ?? [], marking.url, title.data), setMarking(null))}
+            />
             <Row title="Mark this and all after it as unread" icon={Circle} onPress={() => (markChaptersRead(url, later(marking), false), setMarking(null))} />
           </View>
         ) : null}

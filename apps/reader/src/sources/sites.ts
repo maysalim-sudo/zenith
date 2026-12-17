@@ -10,16 +10,18 @@ export interface Site {
   template: 'madara' | 'unknown';
   /** Genre names (or slugs) this site uses for adult titles. */
   adultGenres: string[];
+  /** Sorts this site's search gets wrong, and what to ask for instead. */
+  sortFix?: Partial<Record<string, string>>;
 }
 
-const COMMON_ADULT = ['ecchi', 'smut', 'mature', 'adult', 'hentai', 'doujinshi', 'yaoi', 'yuri'];
+export const ADULT_GENRES = ['19+', '18+', 'ecchi', 'smut', 'mature', 'adult', 'hentai', 'doujinshi', 'yaoi', 'yuri'];
 
 export const SITES: Site[] = [
-  { id: 'ravenscans', name: 'Ravenscans', base: 'https://ravenscans.org', template: 'unknown', adultGenres: COMMON_ADULT },
-  { id: 'kissmanga', name: 'KissManga', base: 'https://kissmanga.in', template: 'madara', adultGenres: COMMON_ADULT },
-  { id: 'mangagg', name: 'MangaGG', base: 'https://mangagg.com', template: 'madara', adultGenres: COMMON_ADULT },
-  { id: 'manhwatop', name: 'ManhwaTop', base: 'https://manhwatop.com', template: 'madara', adultGenres: COMMON_ADULT },
-  { id: 'mangaread', name: 'MangaRead', base: 'https://www.mangaread.org', template: 'madara', adultGenres: COMMON_ADULT },
+  { id: 'ravenscans', name: 'Ravenscans', base: 'https://ravenscans.org', template: 'unknown', adultGenres: ADULT_GENRES },
+  { id: 'kissmanga', name: 'KissManga', base: 'https://kissmanga.in', template: 'madara', adultGenres: ADULT_GENRES },
+  { id: 'mangagg', name: 'MangaGG', base: 'https://mangagg.com', template: 'madara', adultGenres: ADULT_GENRES },
+  { id: 'manhwatop', name: 'ManhwaTop', base: 'https://manhwatop.com', template: 'madara', adultGenres: ADULT_GENRES },
+  { id: 'mangaread', name: 'MangaRead', base: 'https://www.mangaread.org', template: 'madara', adultGenres: ADULT_GENRES, sortFix: { trending: 'views' } },
 ];
 
 export const siteOf = (id: SourceId): Site => SITES.find((s) => s.id === id)!;

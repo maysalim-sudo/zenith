@@ -73,3 +73,23 @@ test('chapters read newest or oldest first', () => {
   assert.equal(mergeSettings({}).chapterOrder, 'newest');
   assert.equal(mergeSettings({ chapterOrder: 'oldest' }).chapterOrder, 'oldest');
 });
+
+test("I've read up to here: that chapter and all before it are read, and your place is the next one", async () => {
+  const { readUpTo } = await import('../src/store/progressModel.ts');
+  const list = [ch(4), ch(3), ch(2), ch(1)]; // newest first, as the sites list them
+  const p = readUpTo({}, t.url, list, 'c2', 9, t);
+  assert.deepEqual([...p[t.url].readChapters].sort(), ['c1', 'c2']);
+  assert.equal(p[t.url].chapterUrl, 'c3');
+  assert.equal(p[t.url].chapterName, 'Chapter 3');
+  assert.equal(p[t.url].page, 0);
+  assert.deepEqual(continueReading(p).map((e) => e.chapterName), ['Chapter 3'], 'it shows in Continue reading');
+  const last = readUpTo({}, t.url, list, 'c4', 9, t);
+  assert.equal(last[t.url].chapterUrl, 'c4', 'caught up: your place stays on the newest');
+});
+
+test('how far you are: chapters read out of all', async () => {
+  const { readCount } = await import('../src/store/progressModel.ts');
+  const p = markChapters({}, t.url, ['c1', 'c2', 'gone'], true, 1);
+  assert.equal(readCount(p[t.url], [ch(3), ch(2), ch(1)]), 2, 'chapters no longer listed are not counted');
+  assert.equal(readCount(undefined, [ch(1)]), 0);
+});

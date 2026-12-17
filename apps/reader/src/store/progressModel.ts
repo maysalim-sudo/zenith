@@ -76,3 +76,23 @@ export function markChapters(p: Progress, titleUrl: string, chapterUrls: string[
   if (!read) return p;
   return { ...p, [titleUrl]: { chapterUrl: '', chapterName: '', page: 0, readChapters, at: now } };
 }
+
+/**
+ * "I've read up to here": the chapter and every older one are read, and your place moves to the
+ * next chapter (or stays on this one when it's the newest). `chapters` is newest first.
+ */
+export function readUpTo(p: Progress, titleUrl: string, chapters: { url: string; name: string }[], chapterUrl: string, now: number, title?: TitleRef): Progress {
+  const i = chapters.findIndex((c) => c.url === chapterUrl);
+  if (i < 0) return p;
+  const marked = markChapters(p, titleUrl, chapters.slice(i).map((c) => c.url), true, now);
+  const place = chapters[i - 1] ?? chapters[i];
+  const moved = setPage(marked, titleUrl, place, 0, now, title ?? p[titleUrl]?.title);
+  return { ...moved, [titleUrl]: { ...moved[titleUrl], readChapters: marked[titleUrl].readChapters } };
+}
+
+/** How many of the listed chapters are read. */
+export function readCount(entry: TitleProgress | undefined, chapters: { url: string }[]): number {
+  if (!entry) return 0;
+  const read = new Set(entry.readChapters);
+  return chapters.filter((c) => read.has(c.url)).length;
+}

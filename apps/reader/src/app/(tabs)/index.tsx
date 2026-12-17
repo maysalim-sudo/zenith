@@ -10,7 +10,7 @@ import { canShow } from '@/sources/safety';
 import { useSettings } from '@/store/settings';
 import { newChapters, onShelf, SHELVES, stillReading, useLibrary, type Shelf } from '@/store/library';
 import type { TitleRef } from '@/sources/types';
-import { continueReading, useProgress } from '@/store/progress';
+import { continueReading, readCount, useProgress } from '@/store/progress';
 import { Chip, EmptyState, Txt } from '@/ui/kit';
 import { useContentBottomInset } from '@/ui/TabBar';
 import { useTheme } from '@/ui/theme';
@@ -27,7 +27,8 @@ export default function LibraryScreen() {
   const { adultTitles } = useSettings();
   const library = useLibrary();
   const saved = library.filter((s) => canShow(s, adultTitles));
-  const reading = stillReading(continueReading(useProgress()), library).filter((e) => canShow(e.title, adultTitles));
+  const progress = useProgress();
+  const reading = stillReading(continueReading(progress), library).filter((e) => canShow(e.title, adultTitles));
   const [refreshing, setRefreshing] = useState(false);
   const [shelf, setShelf] = useState<Shelf>('reading');
   const [picking, setPicking] = useState<TitleRef | null>(null);
@@ -67,12 +68,7 @@ export default function LibraryScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: t.space.md, paddingHorizontal: t.space.lg }}
               renderItem={({ item }) => (
-                <View style={{ gap: 2 }}>
-                  <Cover title={item.title} onLongPress={() => setPicking(item.title)} />
-                  <Txt variant="caption" tone="secondary" numberOfLines={1} style={{ width: COVER_WIDTH }}>
-                    {item.chapterName}
-                  </Txt>
-                </View>
+                <Cover title={item.title} caption={item.chapterName} onLongPress={() => setPicking(item.title)} />
               )}
             />
           </View>
@@ -89,8 +85,11 @@ export default function LibraryScreen() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.md, paddingHorizontal: t.space.lg }}>
                 {shown.map((s) => {
                   const i = saved.indexOf(s);
-                  const fresh = latest[i]?.data ? newChapters(s, latest[i].data.length) : 0;
-                  return <Cover key={s.url} title={s} width={cell} badge={fresh ? `${fresh} new` : undefined} onLongPress={() => setPicking(s)} />;
+                  const list = latest[i]?.data;
+                  const fresh = list ? newChapters(s, list.length) : 0;
+                  // How far you are: chapters read out of all, once the list has loaded.
+                  const caption = list?.length ? `${readCount(progress[s.url], list)} / ${list.length} read` : undefined;
+                  return <Cover key={s.url} title={s} width={cell} badge={fresh ? `${fresh} new` : undefined} caption={caption} onLongPress={() => setPicking(s)} />;
                 })}
               </View>
             ) : (

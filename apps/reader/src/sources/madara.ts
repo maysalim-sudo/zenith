@@ -58,6 +58,17 @@ export function parseSearch(html: string, base: string, source: SourceId): Title
   return out;
 }
 
+/** The genres a site's advanced search offers: slug and the name it shows, each slug once. */
+export function parseGenres(html: string): { slug: string; name: string }[] {
+  const out = new Map<string, string>();
+  for (const input of parse(html).querySelectorAll('input[name="genre[]"]')) {
+    const slug = input.getAttribute('value')?.trim();
+    const name = clean(input.parentNode?.querySelector('label')?.text ?? '');
+    if (slug && name && !out.has(slug)) out.set(slug, name);
+  }
+  return [...out].map(([slug, name]) => ({ slug, name }));
+}
+
 export function parseTitle(html: string, url: string, source: SourceId): TitleDetails {
   const root = parse(html);
   const base = new URL(url).origin;

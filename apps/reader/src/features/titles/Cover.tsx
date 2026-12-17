@@ -10,7 +10,7 @@ export const COVER_WIDTH = 112;
 const COVER_RATIO = 1.45;
 
 /** A title's cover and name; opens its title page. A long press can open its shelf picker. */
-export function Cover({ title, width = COVER_WIDTH, badge, onLongPress }: { title: TitleRef; width?: number; badge?: string; onLongPress?: () => void }) {
+export function Cover({ title, width = COVER_WIDTH, badge, caption, onLongPress }: { title: TitleRef; width?: number; badge?: string; caption?: string; onLongPress?: () => void }) {
   const t = useTheme();
   const open = () => router.push({ pathname: '/title/[source]/[url]', params: { source: title.source, url: title.url } });
   return (
@@ -36,6 +36,11 @@ export function Cover({ title, width = COVER_WIDTH, badge, onLongPress }: { titl
       <Txt variant="meta" numberOfLines={2}>
         {title.name}
       </Txt>
+      {caption ? (
+        <Txt variant="caption" tone="secondary" numberOfLines={1}>
+          {caption}
+        </Txt>
+      ) : null}
     </Press>
   );
 }
