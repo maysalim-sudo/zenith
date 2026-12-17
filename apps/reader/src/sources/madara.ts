@@ -1,5 +1,5 @@
 import { parse, type HTMLElement } from 'node-html-parser';
-import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types';
+import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
 
 // Reads pages of sites built on the WordPress "Madara" manga template.
 // Pure (HTML text in, data out), so tests run it against saved pages.
