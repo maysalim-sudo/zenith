@@ -20,20 +20,20 @@ web-build/
 
 # Expo
 .expo/
-zenith-client/.expo/
-zenith-client/dist/
-zenith-client/web-build/
-zenith-client/expo-env.d.ts
+apps/tracker/.expo/
+apps/tracker/dist/
+apps/tracker/web-build/
+apps/tracker/expo-env.d.ts
 expo-env.d.ts
 
 # Native builds (Expo CNG / prebuild)
-zenith-client/android/
-zenith-client/ios/
+apps/tracker/android/
+apps/tracker/ios/
 android/
 ios/
 # …but a local Expo module's Android code is source, not a build.
-!stream-client/modules/*/android/
-stream-client/modules/*/android/build/
+!apps/*/modules/*/android/
+apps/*/modules/*/android/build/
 .gradle/
 local.properties
 *.keystore

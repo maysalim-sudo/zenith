@@ -1,0 +1,24 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@zenith/host": [
+        "./src/host.ts"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "preserveSymlinks": true
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "tests",
+    "node_modules"
+  ]
+}
