@@ -5,6 +5,8 @@ import { FlatList, RefreshControl, ScrollView, View, useWindowDimensions } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Cover, COVER_WIDTH } from '@/features/titles/Cover';
 import { getChapters } from '@/sources';
+import { canShow } from '@/sources/safety';
+import { useSettings } from '@/store/settings';
 import { newChapters, useLibrary } from '@/store/library';
 import { continueReading, useProgress } from '@/store/progress';
 import { EmptyState, Txt } from '@/ui/kit';
@@ -16,8 +18,10 @@ export default function LibraryScreen() {
   const t = useTheme();
   const bottom = useContentBottomInset();
   const { width } = useWindowDimensions();
-  const saved = useLibrary();
-  const reading = continueReading(useProgress());
+  // With Adult titles off, adult titles saved or started while it was on stay out of sight too.
+  const { adultTitles } = useSettings();
+  const saved = useLibrary().filter((s) => canShow(s, adultTitles));
+  const reading = continueReading(useProgress()).filter((e) => canShow(e.title, adultTitles));
   const [refreshing, setRefreshing] = useState(false);
 
   const latest = useQueries({
