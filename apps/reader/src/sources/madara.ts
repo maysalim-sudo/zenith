@@ -4,10 +4,10 @@ import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
 // Reads pages of sites built on the WordPress "Madara" manga template.
 // Pure (HTML text in, data out), so tests run it against saved pages.
 
-const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** An address from the page, trimmed and made absolute; null when there's nothing usable. */
-function absolute(value: string | undefined, base: string): string | null {
+export function absolute(value: string | undefined, base: string): string | null {
   const v = value?.trim();
   if (!v || v.startsWith('data:')) return null;
   try {
@@ -18,7 +18,7 @@ function absolute(value: string | undefined, base: string): string | null {
 }
 
 /** The real picture behind an <img>: lazy-loading sites keep it in data-* and show a placeholder. */
-function imageOf(img: HTMLElement | null, base: string): string | null {
+export function imageOf(img: HTMLElement | null, base: string): string | null {
   if (!img) return null;
   const srcset = img.getAttribute('data-srcset') ?? img.getAttribute('srcset');
   const candidates = [img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), srcset?.trim().split(/\s+/)[0], img.getAttribute('src')];
@@ -37,7 +37,7 @@ function headingText(el: HTMLElement | null): string {
   return clean(copy.text);
 }
 
-const genresIn = (root: HTMLElement, selector: string) =>
+export const genresIn = (root: HTMLElement, selector: string) =>
   root.querySelectorAll(selector).map((a) => clean(a.text)).filter(Boolean);
 
 export function parseSearch(html: string, base: string, source: SourceId): TitleRef[] {
@@ -56,6 +56,17 @@ export function parseSearch(html: string, base: string, source: SourceId): Title
     });
   }
   return out;
+}
+
+/** The genres a site's advanced search offers: slug and the name it shows, each slug once. */
+export function parseGenres(html: string): { slug: string; name: string }[] {
+  const out = new Map<string, string>();
+  for (const input of parse(html).querySelectorAll('input[name="genre[]"]')) {
+    const slug = input.getAttribute('value')?.trim();
+    const name = clean(input.parentNode?.querySelector('label')?.text ?? '');
+    if (slug && name && !out.has(slug)) out.set(slug, name);
+  }
+  return [...out].map(([slug, name]) => ({ slug, name }));
 }
 
 export function parseTitle(html: string, url: string, source: SourceId): TitleDetails {
@@ -83,6 +94,15 @@ export function parseChapters(html: string, base: string): ChapterRef[] {
     out.push({ url, name: clean(a.text), date: date || null });
   }
   return out;
+}
+
+/** How many pages a site's chapter list is split into (MangaGG shows about 24 chapters a page). */
+export function chapterPageCount(html: string): number {
+  const pages = parse(html)
+    .querySelectorAll('.pagination a[data-page]')
+    .map((a) => Number(a.getAttribute('data-page')))
+    .filter((n) => Number.isFinite(n));
+  return Math.max(1, ...pages);
 }
 
 /** The chapter's page images, in reading order. */

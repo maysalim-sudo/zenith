@@ -1,18 +1,21 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Bookmark, BookmarkCheck, BookOpen, ShieldOff, WifiOff } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { ArrowDownUp, ArrowLeft, Bookmark, BookmarkCheck, BookOpen, Check, CheckCheck, Circle, ShieldOff, WifiOff } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChapters, useTitle } from '@/data';
+import { ShelfSheet } from '@/features/library/ShelfSheet';
+import { findChapters, orderChapters } from '@/features/reader/chapterNav';
 import { isAdult, isBlocked } from '@/sources/safety';
 import { SITES, siteOf } from '@/sources/sites';
 import type { ChapterRef, SourceId } from '@/sources/types';
-import { removeTitle, saveTitle, seenChapters, useLibrary } from '@/store/library';
-import { useProgress } from '@/store/progress';
-import { useSettings } from '@/store/settings';
-import { Button, Chip, EmptyState, IconButton, Press, Skeleton, Txt } from '@/ui/kit';
+import { seenChapters, SHELVES, useLibrary } from '@/store/library';
+import { markChaptersRead, readUpToHere, useProgress } from '@/store/progress';
+import { setSettings, useSettings } from '@/store/settings';
+import { Button, Chip, EmptyState, IconButton, Press, Row, SearchField, Sheet, Skeleton, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
+import { useSiteImage } from '@/features/titles/useSiteImage';
 
 const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
 
@@ -22,22 +25,34 @@ export default function TitleScreen() {
   const params = useLocalSearchParams<{ source: string; url: string }>();
   const source: SourceId = isSource(params.source) ? params.source : 'mangaread';
   const url = String(params.url ?? '');
-  const { adultTitles } = useSettings();
+  const { adultTitles, chapterOrder } = useSettings();
   const library = useLibrary();
   const progress = useProgress()[url];
   const [more, setMore] = useState(false);
+  const [find, setFind] = useState('');
+  const [shelving, setShelving] = useState(false);
+  const [marking, setMarking] = useState<ChapterRef | null>(null);
 
   const title = useTitle(source, url);
   const genres = title.data?.genres ?? [];
   const blocked = title.data ? isBlocked(genres) : false;
   const adultHidden = title.data ? !adultTitles && isAdult(genres, source) : false;
   const chapters = useChapters(source, url, !!title.data && !blocked && !adultHidden);
-  const saved = library.some((s) => s.url === url);
+  const cover = useSiteImage(title.data?.cover ?? null, siteOf(source).base + '/', !!siteOf(source).imagesViaApp);
+  const saved = library.find((s) => s.url === url);
+  const shown = useMemo(() => findChapters(orderChapters(chapters.data ?? [], chapterOrder), find), [chapters.data, chapterOrder, find]);
+  const started = !!progress?.chapterUrl;
 
   // Looking at a saved title's chapters means they're no longer "new".
   useEffect(() => {
     if (saved && chapters.data) seenChapters(url, chapters.data.length);
   }, [saved, chapters.data, url]);
+
+  // The site's list is newest first: "after" a chapter is everything before it in that list.
+  const later = (c: ChapterRef) => {
+    const all = chapters.data ?? [];
+    return all.slice(0, all.findIndex((x) => x.url === c.url) + 1).map((x) => x.url);
+  };
 
   const read = (c: ChapterRef) => router.push({ pathname: '/read/[source]/[chapter]', params: { source, chapter: c.url, title: url } });
 
@@ -45,8 +60,8 @@ export default function TitleScreen() {
     <View style={{ gap: t.space.lg, paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }}>
       <View style={{ flexDirection: 'row', gap: t.space.lg }}>
         <View style={{ width: 120, height: 174, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: t.c.surface2 }}>
-          {title.data?.cover && !adultHidden && !blocked ? (
-            <Image source={{ uri: title.data.cover, headers: { Referer: siteOf(source).base + '/' } }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          {cover.source && !adultHidden && !blocked ? (
+            <Image source={cover.source} style={{ width: '100%', height: '100%' }} contentFit="cover" />
           ) : null}
         </View>
         <View style={{ flex: 1, gap: t.space.sm, justifyContent: 'flex-end' }}>
@@ -78,7 +93,7 @@ export default function TitleScreen() {
             </Press>
           ) : null}
           <View style={{ flexDirection: 'row', gap: t.space.md }}>
-            {progress && chapters.data ? (
+            {started && progress && chapters.data ? (
               <Button
                 variant="primary"
                 icon={BookOpen}
@@ -91,11 +106,24 @@ export default function TitleScreen() {
             ) : null}
             <Button
               icon={saved ? BookmarkCheck : Bookmark}
-              label={saved ? 'Saved' : 'Save'}
-              onPress={() => (saved ? removeTitle(url) : title.data && saveTitle(title.data, chapters.data?.length ?? 0))}
+              label={saved ? (SHELVES.find((s) => s.id === saved.shelf)?.label ?? 'Saved') : 'Save'}
+              accessibilityLabel={saved ? `On ${SHELVES.find((s) => s.id === saved.shelf)?.label}. Change shelf` : 'Save to a shelf'}
+              onPress={() => setShelving(true)}
               disabled={!title.data || adultHidden}
             />
           </View>
+          {chapters.data?.length ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+              <View style={{ flex: 1 }}>
+                <SearchField value={find} onChangeText={setFind} placeholder="Find a chapter, like 1" accessibilityLabel="Find a chapter" />
+              </View>
+              <IconButton
+                icon={ArrowDownUp}
+                label={chapterOrder === 'newest' ? 'Newest first. Show oldest first' : 'Oldest first. Show newest first'}
+                onPress={() => setSettings({ chapterOrder: chapterOrder === 'newest' ? 'oldest' : 'newest' })}
+              />
+            </View>
+          ) : null}
         </>
       ) : null}
     </View>
@@ -114,16 +142,25 @@ export default function TitleScreen() {
         <IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />
       </View>
       <FlatList
-        data={body ? [] : (chapters.data ?? [])}
+        data={body ? [] : shown}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(c) => c.url}
         ListHeaderComponent={header}
-        ListEmptyComponent={body ?? (chapters.isPending ? <Txt variant="bodySmall" tone="secondary" style={{ paddingHorizontal: t.space.lg }}>Loading chapters…</Txt> : undefined)}
+        ListEmptyComponent={
+          body ??
+          (chapters.isPending || find ? (
+            <Txt variant="bodySmall" tone="secondary" style={{ paddingHorizontal: t.space.lg }}>
+              {chapters.isPending ? 'Loading chapters…' : `No chapter matches "${find}".`}
+            </Txt>
+          ) : undefined)
+        }
         contentContainerStyle={{ paddingBottom: insets.bottom + t.space.xxl }}
         renderItem={({ item }) => {
           const done = progress?.readChapters.includes(item.url);
           const here = progress?.chapterUrl === item.url;
           return (
-            <Press onPress={() => read(item)} accessibilityRole="button" accessibilityLabel={item.name} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, minHeight: 52 }}>
+            <Press onPress={() => read(item)} onLongPress={() => setMarking(item)} accessibilityHint="Long press to mark it read or unread" accessibilityRole="button" accessibilityLabel={item.name} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, minHeight: 52 }}>
+              {done ? <Check size={t.size.icon.sm} color={t.c.textTertiary} /> : null}
               <Txt variant="body" tone={done ? 'tertiary' : 'primary'} color={here ? t.c.accent : undefined} style={{ flex: 1 }} numberOfLines={1}>
                 {item.name}
               </Txt>
@@ -136,6 +173,25 @@ export default function TitleScreen() {
           );
         }}
       />
+      {title.data ? <ShelfSheet title={title.data} chapters={chapters.data?.length ?? 0} visible={shelving} onClose={() => setShelving(false)} /> : null}
+      <Sheet visible={!!marking} onClose={() => setMarking(null)} title={marking?.name}>
+        {marking ? (
+          <View>
+            {progress?.readChapters.includes(marking.url) ? (
+              <Row title="Mark as unread" icon={Circle} onPress={() => (markChaptersRead(url, [marking.url], false), setMarking(null))} />
+            ) : (
+              <Row title="Mark as read" icon={Check} onPress={() => (markChaptersRead(url, [marking.url], true), setMarking(null))} />
+            )}
+            <Row
+              title="I've read up to here"
+              subtitle="Marks this and every chapter before it read, and picks up at the next one"
+              icon={CheckCheck}
+              onPress={() => (readUpToHere(url, chapters.data ?? [], marking.url, title.data), setMarking(null))}
+            />
+            <Row title="Mark this and all after it as unread" icon={Circle} onPress={() => (markChaptersRead(url, later(marking), false), setMarking(null))} />
+          </View>
+        ) : null}
+      </Sheet>
     </SafeAreaView>
   );
 }

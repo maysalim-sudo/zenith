@@ -34,6 +34,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="title/[source]/[url]" />
+            <Stack.Screen name="browse/[source]" />
             <Stack.Screen name="read/[source]/[chapter]" options={{ animation: 'fade' }} />
           </Stack>
           <CloudflarePass />

@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, List, WifiOff } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View, useWindowDimensions, type FlatListProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChapters, usePages, useTitle } from '@/data';
-import { neighbours } from '@/features/reader/chapterNav';
+import { neighbours, orderChapters } from '@/features/reader/chapterNav';
+import { PageSlider } from '@/features/reader/PageSlider';
 import { PageImage } from '@/features/reader/PageImage';
 import { SITES, siteOf } from '@/sources/sites';
 import type { ChapterRef, SourceId } from '@/sources/types';
-import { getProgress, savePage, saveRead } from '@/store/progress';
+import { getProgress, savePage, saveRead, useProgress } from '@/store/progress';
 import { useSettings } from '@/store/settings';
-import { EmptyState, IconButton, Txt } from '@/ui/kit';
+import { EmptyState, IconButton, Press, Sheet, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
 const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
@@ -24,7 +25,9 @@ export default function ReadScreen() {
   const source: SourceId = isSource(params.source) ? params.source : 'mangaread';
   const chapterUrl = String(params.chapter ?? '');
   const titleUrl = String(params.title ?? '');
-  const { mangaMode, pagesDirection } = useSettings();
+  const { mangaMode, pagesDirection, chapterOrder } = useSettings();
+  const readChapters = useProgress()[titleUrl]?.readChapters ?? [];
+  const [listOpen, setListOpen] = useState(false);
   const pages = usePages(source, chapterUrl);
   const chapters = useChapters(source, titleUrl);
   const title = useTitle(source, titleUrl);
@@ -63,6 +66,14 @@ export default function ReadScreen() {
     if (page >= total - 1) saveRead(titleUrl, chapter.url);
   }, [page, total, titleUrl, chapter, title.data]);
 
+  const jump = (index: number) => {
+    setPage(index);
+    list.current?.scrollToIndex({ index, animated: false });
+  };
+  const ordered = orderChapters(chapters.data ?? [], chapterOrder);
+  const here = Math.max(0, ordered.findIndex((c) => c.url === chapterUrl));
+  const ROW = 52;
+
   const go = (c: ChapterRef | null) => c && router.replace({ pathname: '/read/[source]/[chapter]', params: { source, chapter: c.url, title: titleUrl } });
 
   if (pages.isError)
@@ -97,7 +108,7 @@ export default function ReadScreen() {
           onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
           renderItem={({ item, index }) => (
             <Pressable onPress={() => setBar((b) => !b)} accessibilityRole="button" accessibilityLabel="Show or hide the reading bar">
-              <PageImage uri={item} referer={referer} width={width} fixedHeight={paged ? height : undefined} index={index} />
+              <PageImage uri={item} referer={referer} viaApp={!!siteOf(source).imagesViaApp} width={width} fixedHeight={paged ? height : undefined} index={index} />
             </Pressable>
           )}
           ListFooterComponent={
@@ -118,16 +129,52 @@ export default function ReadScreen() {
             <Txt variant="rowTitle" numberOfLines={1} style={{ flex: 1 }}>
               {chapter.name}
             </Txt>
+            <IconButton icon={List} label="All chapters" onPress={() => setListOpen(true)} disabled={!chapters.data?.length} />
           </View>
           <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, paddingBottom: insets.bottom + t.space.sm, paddingTop: t.space.sm, paddingHorizontal: t.space.lg, backgroundColor: t.c.scrim, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <IconButton icon={ChevronLeft} label={prev ? `Previous: ${prev.name}` : 'No previous chapter'} onPress={() => go(prev)} disabled={!prev} />
-            <Txt variant="meta" tone="secondary">
-              {total ? `${Math.min(page + 1, total)} / ${total}` : ''}
-            </Txt>
+            {total > 1 ? (
+              <View style={{ flex: 1, paddingHorizontal: t.space.md }}>
+                <PageSlider page={Math.min(page, total - 1)} total={total} reversed={paged && pagesDirection === 'rtl'} onChange={jump} />
+              </View>
+            ) : (
+              <Txt variant="meta" tone="secondary">
+                {total ? `1 / ${total}` : ''}
+              </Txt>
+            )}
             <IconButton icon={ChevronRight} label={next ? `Next: ${next.name}` : 'No next chapter'} onPress={() => go(next)} disabled={!next} />
           </View>
         </>
       ) : null}
+      <Sheet visible={listOpen} onClose={() => setListOpen(false)} title={`${ordered.length} chapters`}>
+        <FlatList
+          data={ordered}
+          keyExtractor={(c) => c.url}
+          style={{ maxHeight: height * 0.65 }}
+          initialScrollIndex={Math.max(0, here - 3)}
+          getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
+          renderItem={({ item }) => {
+            const current = item.url === chapterUrl;
+            const done = readChapters.includes(item.url);
+            return (
+              <Press
+                onPress={() => {
+                  setListOpen(false);
+                  if (!current) go(item);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={current ? `${item.name}, reading now` : item.name}
+                style={{ height: ROW, flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, backgroundColor: current ? t.c.fillSelected : undefined }}
+              >
+                {done ? <Check size={t.size.icon.sm} color={t.c.textTertiary} /> : null}
+                <Txt variant="body" tone={done && !current ? 'tertiary' : 'primary'} color={current ? t.c.accent : undefined} numberOfLines={1} style={{ flex: 1 }}>
+                  {item.name}
+                </Txt>
+              </Press>
+            );
+          }}
+        />
+      </Sheet>
     </View>
   );
 }

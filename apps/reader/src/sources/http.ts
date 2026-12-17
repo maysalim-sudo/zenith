@@ -6,6 +6,14 @@ import type { SourceId } from './types.ts';
 export const USER_AGENT = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 const TIMEOUT_MS = 20_000;
 
+/**
+ * Headers for a site's pictures (covers, pages). Some sites (Ravenscans) turn away picture
+ * requests that don't look like a browser, so they carry the same User-Agent as page requests.
+ */
+export function imageHeaders(referer: string): Record<string, string> {
+  return { Referer: referer, 'User-Agent': USER_AGENT, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8' };
+}
+
 /** The site answered with a Cloudflare check instead of its page. */
 export class SiteBlocked extends Error {
   site: SourceId;

@@ -18,6 +18,8 @@ export interface Settings {
   /** How chapters read: one long strip (manhwa) or page by page (manga). */
   mangaMode: MangaMode;
   pagesDirection: PagesDirection;
+  /** How a title's chapters are listed. */
+  chapterOrder: 'newest' | 'oldest';
 }
 
 export type SettingsPatch = Partial<Settings>;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adultTitles: false,
   mangaMode: 'strip',
   pagesDirection: 'rtl',
+  chapterOrder: 'newest',
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -55,6 +58,7 @@ export function mergeSettings(saved: unknown): Settings {
     adultTitles: typeof raw.adultTitles === 'boolean' ? raw.adultTitles : d.adultTitles,
     mangaMode: oneOf(raw.mangaMode, ['strip', 'pages'] as const, d.mangaMode),
     pagesDirection: oneOf(raw.pagesDirection, ['rtl', 'ltr'] as const, d.pagesDirection),
+    chapterOrder: oneOf(raw.chapterOrder, ['newest', 'oldest'] as const, d.chapterOrder),
   };
 }
 
