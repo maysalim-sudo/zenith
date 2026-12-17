@@ -1,0 +1,21 @@
+import { useQuery } from '@tanstack/react-query';
+import { getChapters, getPages, getTitle } from '@/sources';
+import { withPass as passThen } from '@/sources/withPass';
+import type { SourceId } from '@/sources/types';
+import { requestPass } from '@/features/cloudflare/passStore';
+
+// Reading the sites through React Query. A Cloudflare check on the way pauses
+// the request for the in-app pass, then tries once more.
+
+const withPass = <T,>(site: SourceId, load: () => Promise<T>) => passThen(site, load, requestPass);
+
+const HOUR = 60 * 60_000;
+
+export const useTitle = (source: SourceId, url: string) =>
+  useQuery({ queryKey: ['title', url], staleTime: HOUR, queryFn: () => withPass(source, () => getTitle({ source, url })) });
+
+export const useChapters = (source: SourceId, url: string, enabled = true) =>
+  useQuery({ queryKey: ['chapters', url], enabled, staleTime: 10 * 60_000, queryFn: () => withPass(source, () => getChapters({ source, url })) });
+
+export const usePages = (source: SourceId, chapterUrl: string) =>
+  useQuery({ queryKey: ['pages', chapterUrl], staleTime: HOUR, queryFn: () => withPass(source, () => getPages(source, chapterUrl)) });

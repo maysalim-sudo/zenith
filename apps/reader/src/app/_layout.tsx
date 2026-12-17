@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CloudflarePass } from '@/features/cloudflare/CloudflarePass';
 import { UndoBar } from '@/ui/kit';
 import { useSettingsLoaded } from '@/store/settings';
 import { useTheme } from '@/ui/theme';
@@ -32,7 +33,10 @@ export default function RootLayout() {
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="title/[source]/[url]" />
+            <Stack.Screen name="read/[source]/[chapter]" options={{ animation: 'fade' }} />
           </Stack>
+          <CloudflarePass />
           <UndoBar bottomOffset={72} />
         </QueryClientProvider>
       </SafeAreaProvider>
