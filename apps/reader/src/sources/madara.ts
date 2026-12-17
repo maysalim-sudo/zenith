@@ -1,0 +1,95 @@
+import { parse, type HTMLElement } from 'node-html-parser';
+import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
+
+// Reads pages of sites built on the WordPress "Madara" manga template.
+// Pure (HTML text in, data out), so tests run it against saved pages.
+
+const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** An address from the page, trimmed and made absolute; null when there's nothing usable. */
+function absolute(value: string | undefined, base: string): string | null {
+  const v = value?.trim();
+  if (!v || v.startsWith('data:')) return null;
+  try {
+    return new URL(v, base + '/').href;
+  } catch {
+    return null;
+  }
+}
+
+/** The real picture behind an <img>: lazy-loading sites keep it in data-* and show a placeholder. */
+function imageOf(img: HTMLElement | null, base: string): string | null {
+  if (!img) return null;
+  const srcset = img.getAttribute('data-srcset') ?? img.getAttribute('srcset');
+  const candidates = [img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), srcset?.trim().split(/\s+/)[0], img.getAttribute('src')];
+  for (const c of candidates) {
+    const url = absolute(c, base);
+    if (url && !/\/loading[^/]*\.svg$|\.svg$/i.test(url)) return url;
+  }
+  return null;
+}
+
+/** A heading's own words, without the "HOT" / "NEW" badges some sites put inside it. */
+function headingText(el: HTMLElement | null): string {
+  if (!el) return '';
+  const copy = parse(el.outerHTML);
+  copy.querySelectorAll('.manga-title-badges, span[class*="badge"]').forEach((b) => b.remove());
+  return clean(copy.text);
+}
+
+const genresIn = (root: HTMLElement, selector: string) =>
+  root.querySelectorAll(selector).map((a) => clean(a.text)).filter(Boolean);
+
+export function parseSearch(html: string, base: string, source: SourceId): TitleRef[] {
+  const root = parse(html);
+  const out: TitleRef[] = [];
+  for (const item of root.querySelectorAll('.c-tabs-item__content')) {
+    const link = item.querySelector('.post-title a');
+    const url = absolute(link?.getAttribute('href'), base);
+    if (!link || !url) continue;
+    out.push({
+      source,
+      url,
+      name: clean(link.text),
+      cover: imageOf(item.querySelector('.tab-thumb img'), base),
+      genres: genresIn(item, '.mg_genres .summary-content a'),
+    });
+  }
+  return out;
+}
+
+export function parseTitle(html: string, url: string, source: SourceId): TitleDetails {
+  const root = parse(html);
+  const base = new URL(url).origin;
+  return {
+    source,
+    url,
+    name: headingText(root.querySelector('.post-title h1, .post-title h3, .post-title')),
+    cover: imageOf(root.querySelector('.summary_image img'), base),
+    genres: genresIn(root, '.genres-content a'),
+    description: clean(root.querySelector('.summary__content, .description-summary')?.text ?? ''),
+  };
+}
+
+/** The chapter list, newest first (the order the site gives). */
+export function parseChapters(html: string, base: string): ChapterRef[] {
+  const root = parse(html);
+  const out: ChapterRef[] = [];
+  for (const li of root.querySelectorAll('li.wp-manga-chapter')) {
+    const a = li.querySelector('a');
+    const url = absolute(a?.getAttribute('href'), base);
+    if (!a || !url) continue;
+    const date = clean(li.querySelector('.chapter-release-date')?.text ?? '');
+    out.push({ url, name: clean(a.text), date: date || null });
+  }
+  return out;
+}
+
+/** The chapter's page images, in reading order. */
+export function parseChapterImages(html: string, base: string): string[] {
+  const root = parse(html);
+  return root
+    .querySelectorAll('.reading-content img.wp-manga-chapter-img, .reading-content img')
+    .map((img) => imageOf(img, base))
+    .filter((u, i, all): u is string => !!u && all.indexOf(u) === i);
+}

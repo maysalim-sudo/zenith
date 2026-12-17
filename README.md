@@ -212,6 +212,7 @@ zenith/
 │   │       ├── store/        # Zustand stores (settings, prefs)
 │   │       └── host.ts       # What the shared code needs from this app
 │   ├── streaming/            # Zenith Streaming: Expo app (Android)
+│   ├── reader/               # Zenith Reader: manga and manhwa from five sites (Android)
 │   └── site/                 # Astro site; now a redirect to salimos.cc/zenith (Firebase Hosting)
 ├── packages/
 │   └── api/                  # @zenith/api: session, library, catalog, positions, shared types

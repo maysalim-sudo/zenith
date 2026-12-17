@@ -1,0 +1,25 @@
+import type { SourceId } from './types.ts';
+
+// Salim's five sites, in his order. Four use the Madara template (checked 2026-12-17);
+// Ravenscans hides behind a Cloudflare check, so its template is known once the app passes it.
+
+export interface Site {
+  id: SourceId;
+  name: string;
+  base: string;
+  template: 'madara' | 'unknown';
+  /** Genre names (or slugs) this site uses for adult titles. */
+  adultGenres: string[];
+}
+
+const COMMON_ADULT = ['ecchi', 'smut', 'mature', 'adult', 'hentai', 'doujinshi', 'yaoi', 'yuri'];
+
+export const SITES: Site[] = [
+  { id: 'ravenscans', name: 'Ravenscans', base: 'https://ravenscans.org', template: 'unknown', adultGenres: COMMON_ADULT },
+  { id: 'kissmanga', name: 'KissManga', base: 'https://kissmanga.in', template: 'madara', adultGenres: COMMON_ADULT },
+  { id: 'mangagg', name: 'MangaGG', base: 'https://mangagg.com', template: 'madara', adultGenres: COMMON_ADULT },
+  { id: 'manhwatop', name: 'ManhwaTop', base: 'https://manhwatop.com', template: 'madara', adultGenres: COMMON_ADULT },
+  { id: 'mangaread', name: 'MangaRead', base: 'https://www.mangaread.org', template: 'madara', adultGenres: COMMON_ADULT },
+];
+
+export const siteOf = (id: SourceId): Site => SITES.find((s) => s.id === id)!;
