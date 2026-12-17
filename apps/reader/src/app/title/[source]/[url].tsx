@@ -45,7 +45,7 @@ export default function TitleScreen() {
     <View style={{ gap: t.space.lg, paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }}>
       <View style={{ flexDirection: 'row', gap: t.space.lg }}>
         <View style={{ width: 120, height: 174, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: t.c.surface2 }}>
-          {title.data?.cover ? (
+          {title.data?.cover && !adultHidden && !blocked ? (
             <Image source={{ uri: title.data.cover, headers: { Referer: siteOf(source).base + '/' } }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
           ) : null}
         </View>
@@ -63,7 +63,7 @@ export default function TitleScreen() {
           </Txt>
         </View>
       </View>
-      {title.data && !blocked ? (
+      {title.data && !blocked && !adultHidden ? (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
             {genres.map((g) => (

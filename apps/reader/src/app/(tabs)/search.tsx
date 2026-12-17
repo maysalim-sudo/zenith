@@ -4,9 +4,8 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { requestPass } from '@/features/cloudflare/passStore';
 import { SiteSection, type SiteState } from '@/features/search/SiteSection';
-import { search, searchAll } from '@/sources';
+import { getTitle, safeResults, search, searchAll } from '@/sources';
 import { SiteBlocked } from '@/sources/http';
-import { canShow } from '@/sources/safety';
 import { SITES } from '@/sources/sites';
 import type { SourceId } from '@/sources/types';
 import { getSettings } from '@/store/settings';
@@ -33,7 +32,7 @@ export default function SearchScreen() {
     put(id, site, { state: 'loading' });
     try {
       const adult = getSettings().adultTitles;
-      put(id, site, { state: 'ok', results: (await search(site, q)).filter((r) => canShow(r, adult)) });
+      put(id, site, { state: 'ok', results: await safeResults(await search(site, q), adult, getTitle) });
     } catch (err) {
       if (err instanceof SiteBlocked) return pass(id, q, site);
       put(id, site, { state: 'failed' });
@@ -47,7 +46,7 @@ export default function SearchScreen() {
     // Once more after the pass; a second check in a row means it didn't take.
     try {
       const adult = getSettings().adultTitles;
-      put(id, site, { state: 'ok', results: (await search(site, q)).filter((r) => canShow(r, adult)) });
+      put(id, site, { state: 'ok', results: await safeResults(await search(site, q), adult, getTitle) });
     } catch {
       put(id, site, { state: 'failed' });
     }
