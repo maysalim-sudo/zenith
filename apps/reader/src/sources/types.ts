@@ -10,6 +10,8 @@ export interface TitleRef {
   cover: string | null;
   /** Empty when the search page doesn't show them; the title page always does. */
   genres: string[];
+  /** Manga, Manhwa or Manhua, when the search page says. */
+  type?: string;
 }
 
 export interface TitleDetails extends TitleRef {

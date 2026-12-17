@@ -45,13 +45,17 @@ export default function BrowseScreen() {
         raw = await withPass(source, () => search(source, query, pageParam), requestPass);
       } catch (err) {
         // Past the last page some sites answer "not found": that's the end, not a failure.
-        if (pageParam > 1 && err instanceof Error && / 404$/.test(err.message)) return { raw: 0, results: [] };
+        if (pageParam > 1 && err instanceof Error && / 404$/.test(err.message)) return { raw: 0, urls: [] as string[], results: [] };
         throw err;
       }
-      return { raw: raw.length, results: await safeResults(raw, adultTitles, getTitle) };
+      return { raw: raw.length, urls: raw.map((r) => r.url), results: await safeResults(raw, adultTitles, getTitle) };
     },
-    // A page with nothing on it is the end.
-    getNextPageParam: (last, _all, page) => (last.raw ? page + 1 : undefined),
+    // A page with nothing on it, or nothing new (some sites repeat their last page), is the end.
+    getNextPageParam: (last, all, page) => {
+      if (!last.raw) return undefined;
+      const before = new Set(all.slice(0, -1).flatMap((p) => p.urls));
+      return last.urls.some((u) => !before.has(u)) ? page + 1 : undefined;
+    },
   });
 
   // The same title on two pages shows once.

@@ -1,6 +1,7 @@
 import { fetchText } from './http.ts';
 import { chapterPageCount, parseChapterImages, parseChapters, parseGenres, parseSearch, parseTitle } from './madara.ts';
 import { DEFAULT_QUERY, matchesGenres, searchUrl, type Genre, type Query } from './filters.ts';
+import { parseThemesiaChapters, parseThemesiaGenres, parseThemesiaImages, parseThemesiaSearch, parseThemesiaTitle, themesiaSearchUrl } from './themesia.ts';
 import { canShow } from './safety.ts';
 import { SITES, siteOf } from './sites.ts';
 import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
@@ -24,7 +25,8 @@ const genreCache = new Map<SourceId, Promise<Genre[]>>();
 export function getGenres(source: SourceId, fetcher: Fetcher = fetchText): Promise<Genre[]> {
   let p = genreCache.get(source);
   if (!p) {
-    p = fetcher(source, `${siteOf(source).base}/?s=&post_type=wp-manga`).then(parseGenres);
+    const site = siteOf(source);
+    p = site.template === 'themesia' ? fetcher(source, `${site.base}/manga/`).then(parseThemesiaGenres) : fetcher(source, `${site.base}/?s=&post_type=wp-manga`).then(parseGenres);
     p.catch(() => genreCache.delete(source));
     genreCache.set(source, p);
   }
@@ -45,14 +47,24 @@ export async function search(
   const q = toQuery(query);
   const site = siteOf(source);
   const wanted = [...q.types, ...q.genres];
-  const url = searchUrl(site, q, wanted.length ? await genresOf(source) : [], page);
+  const genres = wanted.length ? await genresOf(source) : [];
+  if (site.template === 'themesia') {
+    const url = themesiaSearchUrl(site, q, genres, page);
+    if (!url) throw new MissingGenre(source);
+    const results = parseThemesiaSearch(await fetcher(source, url, { signal }), site.base, source);
+    // Several types at once: the site filters one, so the rest is checked here.
+    const types = q.types.map((ty) => ty.toLowerCase());
+    return types.length > 1 ? results.filter((r) => !r.type || types.includes(r.type.toLowerCase())) : results;
+  }
+  const url = searchUrl(site, q, genres, page);
   if (!url) throw new MissingGenre(source);
   const results = parseSearch(await fetcher(source, url, { signal }), site.base, source);
   return results.filter((r) => matchesGenres(r, wanted));
 }
 
 export async function getTitle(ref: Pick<TitleRef, 'source' | 'url'>): Promise<TitleDetails> {
-  return parseTitle(await fetchText(ref.source, ref.url), ref.url, ref.source);
+  const html = await fetchText(ref.source, ref.url);
+  return siteOf(ref.source).template === 'themesia' ? parseThemesiaTitle(html, ref.url, ref.source) : parseTitle(html, ref.url, ref.source);
 }
 
 
@@ -61,7 +73,8 @@ export async function getTitle(ref: Pick<TitleRef, 'source' | 'url'>): Promise<T
  * into pages (`?t=2`…), which are all read. Older sites keep the list on the title page.
  */
 export async function getChapters(ref: Pick<TitleRef, 'source' | 'url'>, fetcher: Fetcher = fetchText): Promise<ChapterRef[]> {
-  const { base } = siteOf(ref.source);
+  const { base, template } = siteOf(ref.source);
+  if (template === 'themesia') return parseThemesiaChapters(await fetcher(ref.source, ref.url), base);
   const ajax = ref.url.replace(/\/?$/, '/') + 'ajax/chapters/';
   const first = await fetcher(ref.source, ajax, { method: 'POST', referer: ref.url });
   const pages = chapterPageCount(first);
@@ -78,8 +91,9 @@ export async function getChapters(ref: Pick<TitleRef, 'source' | 'url'>, fetcher
 }
 
 export async function getPages(source: SourceId, chapterUrl: string): Promise<string[]> {
-  const { base } = siteOf(source);
-  return parseChapterImages(await fetchText(source, chapterUrl, { referer: base + '/' }), base);
+  const { base, template } = siteOf(source);
+  const html = await fetchText(source, chapterUrl, { referer: base + '/' });
+  return template === 'themesia' ? parseThemesiaImages(html, base) : parseChapterImages(html, base);
 }
 
 export { safeResults };

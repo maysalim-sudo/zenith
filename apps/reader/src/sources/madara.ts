@@ -4,10 +4,10 @@ import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
 // Reads pages of sites built on the WordPress "Madara" manga template.
 // Pure (HTML text in, data out), so tests run it against saved pages.
 
-const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** An address from the page, trimmed and made absolute; null when there's nothing usable. */
-function absolute(value: string | undefined, base: string): string | null {
+export function absolute(value: string | undefined, base: string): string | null {
   const v = value?.trim();
   if (!v || v.startsWith('data:')) return null;
   try {
@@ -18,7 +18,7 @@ function absolute(value: string | undefined, base: string): string | null {
 }
 
 /** The real picture behind an <img>: lazy-loading sites keep it in data-* and show a placeholder. */
-function imageOf(img: HTMLElement | null, base: string): string | null {
+export function imageOf(img: HTMLElement | null, base: string): string | null {
   if (!img) return null;
   const srcset = img.getAttribute('data-srcset') ?? img.getAttribute('srcset');
   const candidates = [img.getAttribute('data-src'), img.getAttribute('data-lazy-src'), srcset?.trim().split(/\s+/)[0], img.getAttribute('src')];
@@ -37,7 +37,7 @@ function headingText(el: HTMLElement | null): string {
   return clean(copy.text);
 }
 
-const genresIn = (root: HTMLElement, selector: string) =>
+export const genresIn = (root: HTMLElement, selector: string) =>
   root.querySelectorAll(selector).map((a) => clean(a.text)).filter(Boolean);
 
 export function parseSearch(html: string, base: string, source: SourceId): TitleRef[] {

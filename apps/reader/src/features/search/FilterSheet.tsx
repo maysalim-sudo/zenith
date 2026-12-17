@@ -22,7 +22,7 @@ export function FilterSheet({ visible, value, onClose, onApply }: { visible: boo
 
   // Genres come from the sites themselves; one that can't be reached just adds none.
   const lists = useQueries({
-    queries: SITES.filter((s) => s.template === 'madara').map((s) => ({ queryKey: ['genres', s.id], staleTime: Infinity, enabled: visible, retry: 0, queryFn: () => getGenres(s.id) })),
+    queries: SITES.map((s) => ({ queryKey: ['genres', s.id], staleTime: Infinity, enabled: visible, retry: 0, queryFn: () => getGenres(s.id) })),
   });
   const perSite = lists.map((l) => l.data?.map((g) => g.name) ?? []);
   const genres = useMemo(() => filterGenreNames(perSite, adultTitles), [perSite.map((l) => l.join('|')).join('/'), adultTitles]); // eslint-disable-line react-hooks/exhaustive-deps
