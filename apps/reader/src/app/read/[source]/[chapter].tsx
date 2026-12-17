@@ -108,7 +108,7 @@ export default function ReadScreen() {
           onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
           renderItem={({ item, index }) => (
             <Pressable onPress={() => setBar((b) => !b)} accessibilityRole="button" accessibilityLabel="Show or hide the reading bar">
-              <PageImage uri={item} referer={referer} width={width} fixedHeight={paged ? height : undefined} index={index} />
+              <PageImage uri={item} referer={referer} viaApp={!!siteOf(source).imagesViaApp} width={width} fixedHeight={paged ? height : undefined} index={index} />
             </Pressable>
           )}
           ListFooterComponent={

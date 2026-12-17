@@ -5,6 +5,7 @@ import { siteOf } from '@/sources/sites';
 import type { TitleRef } from '@/sources/types';
 import { Press, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
+import { useSiteImage } from './useSiteImage';
 
 export const COVER_WIDTH = 112;
 const COVER_RATIO = 1.45;
@@ -12,13 +13,15 @@ const COVER_RATIO = 1.45;
 /** A title's cover and name; opens its title page. A long press can open its shelf picker. */
 export function Cover({ title, width = COVER_WIDTH, badge, caption, onLongPress }: { title: TitleRef; width?: number; badge?: string; caption?: string; onLongPress?: () => void }) {
   const t = useTheme();
+  const site = siteOf(title.source);
+  const picture = useSiteImage(title.cover, site.base + '/', !!site.imagesViaApp);
   const open = () => router.push({ pathname: '/title/[source]/[url]', params: { source: title.source, url: title.url } });
   return (
     <Press onPress={open} onLongPress={onLongPress} accessibilityHint={onLongPress ? 'Long press to choose its shelf' : undefined} accessibilityRole="button" accessibilityLabel={title.name} style={{ width, gap: t.space.xs }}>
       <View style={{ width, height: width * COVER_RATIO, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: t.c.surface2 }}>
-        {title.cover ? (
+        {picture.source ? (
           <Image
-            source={{ uri: title.cover, headers: { Referer: siteOf(title.source).base + '/' } }}
+            source={picture.source}
             style={{ width: '100%', height: '100%' }}
             contentFit="cover"
             transition={150}

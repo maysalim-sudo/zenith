@@ -15,6 +15,7 @@ import { markChaptersRead, readUpToHere, useProgress } from '@/store/progress';
 import { setSettings, useSettings } from '@/store/settings';
 import { Button, Chip, EmptyState, IconButton, Press, Row, SearchField, Sheet, Skeleton, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
+import { useSiteImage } from '@/features/titles/useSiteImage';
 
 const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
 
@@ -37,6 +38,7 @@ export default function TitleScreen() {
   const blocked = title.data ? isBlocked(genres) : false;
   const adultHidden = title.data ? !adultTitles && isAdult(genres, source) : false;
   const chapters = useChapters(source, url, !!title.data && !blocked && !adultHidden);
+  const cover = useSiteImage(title.data?.cover ?? null, siteOf(source).base + '/', !!siteOf(source).imagesViaApp);
   const saved = library.find((s) => s.url === url);
   const shown = useMemo(() => findChapters(orderChapters(chapters.data ?? [], chapterOrder), find), [chapters.data, chapterOrder, find]);
   const started = !!progress?.chapterUrl;
@@ -58,8 +60,8 @@ export default function TitleScreen() {
     <View style={{ gap: t.space.lg, paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }}>
       <View style={{ flexDirection: 'row', gap: t.space.lg }}>
         <View style={{ width: 120, height: 174, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: t.c.surface2 }}>
-          {title.data?.cover && !adultHidden && !blocked ? (
-            <Image source={{ uri: title.data.cover, headers: { Referer: siteOf(source).base + '/' } }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          {cover.source && !adultHidden && !blocked ? (
+            <Image source={cover.source} style={{ width: '100%', height: '100%' }} contentFit="cover" />
           ) : null}
         </View>
         <View style={{ flex: 1, gap: t.space.sm, justifyContent: 'flex-end' }}>
