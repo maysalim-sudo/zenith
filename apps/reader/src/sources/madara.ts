@@ -85,6 +85,15 @@ export function parseChapters(html: string, base: string): ChapterRef[] {
   return out;
 }
 
+/** How many pages a site's chapter list is split into (MangaGG shows about 24 chapters a page). */
+export function chapterPageCount(html: string): number {
+  const pages = parse(html)
+    .querySelectorAll('.pagination a[data-page]')
+    .map((a) => Number(a.getAttribute('data-page')))
+    .filter((n) => Number.isFinite(n));
+  return Math.max(1, ...pages);
+}
+
 /** The chapter's page images, in reading order. */
 export function parseChapterImages(html: string, base: string): string[] {
   const root = parse(html);

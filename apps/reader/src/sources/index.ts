@@ -1,5 +1,5 @@
 import { fetchText } from './http.ts';
-import { parseChapterImages, parseChapters, parseSearch, parseTitle } from './madara.ts';
+import { chapterPageCount, parseChapterImages, parseChapters, parseSearch, parseTitle } from './madara.ts';
 import { canShow } from './safety.ts';
 import { SITES, siteOf } from './sites.ts';
 import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
@@ -18,12 +18,27 @@ export async function getTitle(ref: Pick<TitleRef, 'source' | 'url'>): Promise<T
   return parseTitle(await fetchText(ref.source, ref.url), ref.url, ref.source);
 }
 
-/** Newest first. The chapter list comes from the site's ajax address; older sites keep it on the title page. */
-export async function getChapters(ref: Pick<TitleRef, 'source' | 'url'>): Promise<ChapterRef[]> {
+type Fetcher = (site: SourceId, url: string, opts?: { method?: 'GET' | 'POST'; referer?: string }) => Promise<string>;
+
+/**
+ * Newest first, every chapter. The list comes from the site's ajax address; some sites split it
+ * into pages (`?t=2`…), which are all read. Older sites keep the list on the title page.
+ */
+export async function getChapters(ref: Pick<TitleRef, 'source' | 'url'>, fetcher: Fetcher = fetchText): Promise<ChapterRef[]> {
   const { base } = siteOf(ref.source);
-  const list = parseChapters(await fetchText(ref.source, ref.url.replace(/\/?$/, '/') + 'ajax/chapters/', { method: 'POST', referer: ref.url }), base);
+  const ajax = ref.url.replace(/\/?$/, '/') + 'ajax/chapters/';
+  const first = await fetcher(ref.source, ajax, { method: 'POST', referer: ref.url });
+  const pages = chapterPageCount(first);
+  const lists = [parseChapters(first, base)];
+  for (let t = 2; t <= pages; t += 4) {
+    const batch = [];
+    for (let i = t; i < t + 4 && i <= pages; i++) batch.push(fetcher(ref.source, `${ajax}?t=${i}`, { method: 'POST', referer: ref.url }));
+    for (const html of await Promise.all(batch)) lists.push(parseChapters(html, base));
+  }
+  const seen = new Set<string>();
+  const list = lists.flat().filter((c) => !seen.has(c.url) && !!seen.add(c.url));
   if (list.length) return list;
-  return parseChapters(await fetchText(ref.source, ref.url), base);
+  return parseChapters(await fetcher(ref.source, ref.url), base);
 }
 
 export async function getPages(source: SourceId, chapterUrl: string): Promise<string[]> {
