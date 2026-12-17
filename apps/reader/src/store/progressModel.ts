@@ -53,7 +53,7 @@ export function setPage(p: Progress, titleUrl: string, chapter: { url: string; n
 /** Titles you've started, latest first. */
 export function continueReading(p: Progress): (TitleProgress & { title: TitleRef })[] {
   return Object.values(p)
-    .filter((e): e is TitleProgress & { title: TitleRef } => !!e.title)
+    .filter((e): e is TitleProgress & { title: TitleRef } => !!e.title && !!e.chapterUrl)
     .sort((a, b) => b.at - a.at);
 }
 
@@ -62,4 +62,17 @@ export function markRead(p: Progress, titleUrl: string, chapterUrl: string): Pro
   if (!prev) return p;
   if (prev.readChapters.includes(chapterUrl)) return p;
   return { ...p, [titleUrl]: { ...prev, readChapters: [...prev.readChapters, chapterUrl] } };
+}
+
+/**
+ * Marks chapters read or unread by hand. A title not started yet gets an entry with no chapter
+ * (chapterUrl ''), so the marks are kept without it showing in Continue reading.
+ */
+export function markChapters(p: Progress, titleUrl: string, chapterUrls: string[], read: boolean, now: number): Progress {
+  const prev = p[titleUrl];
+  const was = prev?.readChapters ?? [];
+  const readChapters = read ? [...was, ...chapterUrls.filter((u, i) => !was.includes(u) && chapterUrls.indexOf(u) === i)] : was.filter((u) => !chapterUrls.includes(u));
+  if (prev) return { ...p, [titleUrl]: { ...prev, readChapters } };
+  if (!read) return p;
+  return { ...p, [titleUrl]: { chapterUrl: '', chapterName: '', page: 0, readChapters, at: now } };
 }

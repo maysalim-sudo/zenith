@@ -9,12 +9,12 @@ import { useTheme } from '@/ui/theme';
 export const COVER_WIDTH = 112;
 const COVER_RATIO = 1.45;
 
-/** A title's cover and name; opens its title page. */
-export function Cover({ title, width = COVER_WIDTH, badge }: { title: TitleRef; width?: number; badge?: string }) {
+/** A title's cover and name; opens its title page. A long press can open its shelf picker. */
+export function Cover({ title, width = COVER_WIDTH, badge, onLongPress }: { title: TitleRef; width?: number; badge?: string; onLongPress?: () => void }) {
   const t = useTheme();
   const open = () => router.push({ pathname: '/title/[source]/[url]', params: { source: title.source, url: title.url } });
   return (
-    <Press onPress={open} accessibilityRole="button" accessibilityLabel={title.name} style={{ width, gap: t.space.xs }}>
+    <Press onPress={open} onLongPress={onLongPress} accessibilityHint={onLongPress ? 'Long press to choose its shelf' : undefined} accessibilityRole="button" accessibilityLabel={title.name} style={{ width, gap: t.space.xs }}>
       <View style={{ width, height: width * COVER_RATIO, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: t.c.surface2 }}>
         {title.cover ? (
           <Image
