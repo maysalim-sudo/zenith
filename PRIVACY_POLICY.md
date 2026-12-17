@@ -94,4 +94,4 @@ If you have any questions, feedback, or requests regarding this Privacy Policy o
 
 - **Developer:** Salim May
 - **Email:** salimmay.dev@gmail.com
-- **Project Repository:** [https://github.com/salimmay/Zenith-tracker](https://github.com/salimmay/Zenith-tracker)
+- **Project Repository:** [https://github.com/maysalim-sudo/zenith](https://github.com/maysalim-sudo/zenith)

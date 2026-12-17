@@ -87,8 +87,8 @@ and never miss a premiere — with or without an account.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/maysalim-sudo/Zenith-tracker.git
-cd Zenith-tracker
+git clone https://github.com/maysalim-sudo/zenith.git
+cd zenith
 ```
 
 ### 2. Set up and run the API
@@ -247,7 +247,7 @@ Contributions of every size are welcome — bug reports, ideas, copy fixes and c
    ```
 4. **Open a pull request** describing *what* changed and *why*. Screenshots or a short screen recording help a lot for UI changes.
 
-> Found a bug but don't have time to fix it? [Open an issue](https://github.com/maysalim-sudo/Zenith-tracker/issues) — a clear description of what happened is already a big help.
+> Found a bug but don't have time to fix it? [Open an issue](https://github.com/maysalim-sudo/zenith/issues) — a clear description of what happened is already a big help.
 
 ---
 
