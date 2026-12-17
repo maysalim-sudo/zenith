@@ -1,0 +1,22 @@
+{
+  "name": "@zenith/api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Talking to the Zenith server: the session, the library, the catalog, playback positions, and the types they share. Used by every Zenith app.",
+  "scripts": {
+    "test": "node --test tests/*.test.ts"
+  },
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": "*",
+    "@react-native-community/netinfo": "*",
+    "@tanstack/react-query": "^5",
+    "expo-constants": "*",
+    "expo-haptics": "*",
+    "react": "*",
+    "react-native": "*",
+    "zustand": "^5"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

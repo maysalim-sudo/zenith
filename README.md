@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./zenith-client/assets/brand/zenith-logo.svg" alt="Zenith logo" width="96" />
+<img src="./apps/tracker/assets/brand/zenith-logo.svg" alt="Zenith logo" width="96" />
 
 # Zenith
 
@@ -45,9 +45,10 @@ and never miss a premiere — with or without an account.
 
 ## 🛠 Tech Stack
 
-> Both apps live in this repository: **`zenith-client/`** (the app) and **`server/`** (the API).
+> Everything Zenith lives in this repository: the apps in **`apps/`** (Tracker in `apps/tracker/`, Streaming in
+> `apps/streaming/`, the website in `apps/site/`), the code they share in **`packages/`**, and the API in **`server/`**.
 
-### Frontend — `zenith-client/`
+### Frontend — `apps/tracker/`
 
 | Area | Technology |
 | --- | --- |
@@ -137,7 +138,7 @@ npm test
 In a **second terminal**, from the repository root:
 
 ```bash
-cd zenith-client
+cd apps/tracker
 npm install
 ```
 
@@ -171,7 +172,7 @@ npx expo run:ios
 
 ### 4. App environment variables *(optional)*
 
-Create `zenith-client/.env` only when you need to override the defaults:
+Create `apps/tracker/.env` only when you need to override the defaults:
 
 | Variable | Description |
 | --- | --- |
@@ -188,10 +189,10 @@ Restart the dev server after changing these (`npx expo start --clear`).
 | `server/` | `npm run dev` | API with auto-reload |
 | `server/` | `npm start` | API in production mode |
 | `server/` | `npm test` | Unit + integration tests |
-| `zenith-client/` | `npm start` | Expo dev server |
-| `zenith-client/` | `npm run web` | Run in the browser |
-| `zenith-client/` | `npm run android` / `npm run ios` | Build and run a development build |
-| `zenith-client/` | `npm run typecheck` | TypeScript check |
+| `apps/tracker/` | `npm start` | Expo dev server |
+| `apps/tracker/` | `npm run web` | Run in the browser |
+| `apps/tracker/` | `npm run android` / `npm run ios` | Build and run a development build |
+| `apps/tracker/` | `npm run typecheck` | TypeScript check |
 
 ---
 
@@ -199,30 +200,37 @@ Restart the dev server after changing these (`npx expo start --clear`).
 
 ```text
 zenith/
-├── server/                   # Express + MongoDB API
+├── apps/
+│   ├── tracker/              # Zenith Tracker: Expo app (Android, iOS, Web)
+│   │   ├── app.json          # Expo config, icons, plugins
+│   │   ├── assets/           # App icons, splash, brand SVG
+│   │   └── src/
+│   │       ├── app/          # Screens (Expo Router): tabs, details, sheets
+│   │       ├── components/   # UI building blocks (cards, loaders, charts)
+│   │       ├── ui/           # Themes and the control kit
+│   │       ├── ads/          # AdMob slot, consent, kill switch
+│   │       ├── store/        # Zustand stores (settings, prefs)
+│   │       └── host.ts       # What the shared code needs from this app
+│   ├── streaming/            # Zenith Streaming: Expo app (Android)
+│   └── site/                 # Astro site; now a redirect to salimos.cc/zenith (Firebase Hosting)
+├── packages/
+│   └── api/                  # @zenith/api: session, library, catalog, positions, shared types
+├── server/                   # Express + MongoDB API (Cloud Run)
 │   ├── index.js              # Entry point (local server / serverless export)
 │   ├── src/
 │   │   ├── app.js            # Middleware and route wiring
-│   │   ├── lib/              # Progress engine, TMDB client, errors
+│   │   ├── lib/              # Progress engine, TMDB client, Browse, errors
 │   │   ├── models/           # User, Show, History (Mongoose)
 │   │   ├── routes/           # auth, library, catalog, calendar, trakt
 │   │   └── services/         # Library, watch history, Trakt sync
 │   └── test/                 # Unit + API integration tests
-├── site/                     # Astro launch site: landing, privacy, support, app-ads.txt (Firebase Hosting)
 ├── marketing/store-assets/   # Remotion project that renders the Google Play listing visuals
-├── docs/                     # Release notes, plans, screenshots
-└── zenith-client/            # Expo app (Android, iOS, Web)
-    ├── app.json              # Expo config, icons, plugins
-    ├── assets/               # App icons, splash, brand SVG
-    └── src/
-        ├── app/              # Screens (Expo Router): tabs, details, sheets
-        ├── components/       # UI building blocks (cards, loaders, charts)
-        ├── data/             # TanStack Query hooks (library, catalog, account)
-        ├── ads/              # AdMob slot, consent, kill switch
-        ├── store/            # Zustand stores (session, guest library, prefs)
-        ├── lib/              # API client, types, formatting, network
-        └── theme.ts          # Design tokens
+└── docs/                     # Release notes, plans, screenshots
 ```
+
+Each app installs on its own (`npm install` in its folder): Tracker and Streaming are on
+different Expo versions, so they keep their own React. They use `packages/api` as a local
+dependency (`@zenith/api`); see its README.
 
 ---
 
@@ -235,7 +243,7 @@ Contributions of every size are welcome — bug reports, ideas, copy fixes and c
 3. **Check it** before pushing:
    ```bash
    cd server && npm test
-   cd ../zenith-client && npm run typecheck
+   cd ../apps/tracker && npm run typecheck
    ```
 4. **Open a pull request** describing *what* changed and *why*. Screenshots or a short screen recording help a lot for UI changes.
 

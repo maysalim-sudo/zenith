@@ -16,7 +16,7 @@ npm run studio   # preview and tweak
 npm run render   # write everything to out/  (or: npm run render -- --only=Phone1,FeatureGraphic)
 ```
 
-- Captions live in `src/brand.tsx` (`screens`); colors mirror `zenith-client/src/theme.ts`.
+- Captions live in `src/brand.tsx` (`screens`); colors mirror `apps/tracker/src/theme.ts`.
 - Captures are in `public/screens/` (1080×2280, status bar cropped; a clean one is drawn on top).
   Recapture with `adb exec-out screencap -p > shot.png`, then crop the top 120 px.
-- Icon: `photocraft-cli run ../../zenith-client/assets/images/icon.png --cmd image.imageSize --params '{"width":512,"height":512,"resample":"lanczos"}' --out out/app-icon-512.png`
+- Icon: `photocraft-cli run ../../apps/tracker/assets/images/icon.png --cmd image.imageSize --params '{"width":512,"height":512,"resample":"lanczos"}' --out out/app-icon-512.png`
