@@ -6,10 +6,18 @@ import type { ThemeName } from '../ui/theme/themes';
 export type GlassStyle = 'glass' | 'frost' | 'solid';
 export type ReduceMotion = 'system' | 'on' | 'off';
 
+export type MangaMode = 'strip' | 'pages';
+export type PagesDirection = 'rtl' | 'ltr';
+
 export interface Settings {
   theme: ThemeName;
   glass: GlassStyle;
   reduceMotion: ReduceMotion;
+  /** Titles marked 18+ (ecchi, smut…). Off by default, kept on this phone only. */
+  adultTitles: boolean;
+  /** How chapters read: one long strip (manhwa) or page by page (manga). */
+  mangaMode: MangaMode;
+  pagesDirection: PagesDirection;
 }
 
 export type SettingsPatch = Partial<Settings>;
@@ -20,6 +28,9 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'zenith',
   glass: 'glass',
   reduceMotion: 'system',
+  adultTitles: false,
+  mangaMode: 'strip',
+  pagesDirection: 'rtl',
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -41,6 +52,9 @@ export function mergeSettings(saved: unknown): Settings {
     theme: oneOf(raw.theme, THEMES, d.theme),
     glass: oneOf(raw.glass, ['glass', 'frost', 'solid'] as const, d.glass),
     reduceMotion: oneOf(raw.reduceMotion, ['system', 'on', 'off'] as const, d.reduceMotion),
+    adultTitles: typeof raw.adultTitles === 'boolean' ? raw.adultTitles : d.adultTitles,
+    mangaMode: oneOf(raw.mangaMode, ['strip', 'pages'] as const, d.mangaMode),
+    pagesDirection: oneOf(raw.pagesDirection, ['rtl', 'ltr'] as const, d.pagesDirection),
   };
 }
 
