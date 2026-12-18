@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zenith Music Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review handed to the app's owner, plain and calm
+   IDEA the app's own Settings page: grouped lists, one teal accent, glass on near-black
+   PICTURE a tally of every leftover, split by what to do about it, drawn as filled rows
+   COLOUR Zenith palette: page #07090A, teal #4FD1C5 / #0F766E, Night Sky violet and Solar amber as support
+   TYPE Sora for headings (the mock-ups' face) + Inter for text
+   LAYOUT title and verdict on top, tally beside it on wide screens, then grouped sections; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07090A);--ink:light-dark(#111111,#f2f5f5);--mute:light-dark(#5b6466,#8fa3a3);--card:light-dark(#f2f6f6,#0e1314);--card2:light-dark(#e6eeee,#151c1d);--line:light-dark(#d6e0e0,#1f2829);--teal:light-dark(#0F766E,#4FD1C5);--vio:light-dark(#5B3FD1,#B9A6FF);--amb:light-dark(#B45309,#FFB86B);--red:light-dark(#b42318,#ff8f85)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3.2vw,32px);margin-bottom:6px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:70ch}
+a{color:var(--teal)}
+code{font:13.5px/1.4 ui-monospace,Menlo,monospace;background:var(--card2);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.lede{font-size:18px;color:var(--ink);margin-top:14px}
+.meta{color:var(--mute);font-size:14px}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
+.nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:8px 14px;border-radius:999px;background:var(--card)}
+.nav a:hover,.nav a:focus-visible{background:var(--card2);outline:2px solid var(--teal);outline-offset:1px}
+.tally{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.tally h3{font-size:16px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.2em;gap:10px;align-items:center;margin:12px 0}
+.row span:first-child{font-size:14px;font-weight:500}
+.bar{height:22px;border-radius:7px;background:var(--card2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.verdict{display:grid;gap:10px;margin-top:20px}
+.verdict div{background:var(--card);border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.verdict b{display:block;font-family:Sora,Inter,sans-serif}
+.group{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:16px}
+.item{padding:14px 18px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tag{font:600 12px/1 Inter,sans-serif;padding:4px 8px;border-radius:999px;background:var(--card2);color:var(--mute);white-space:nowrap}
+.tag.see{color:var(--teal)}
+.tag.priv{color:var(--vio)}
+.tag.law{color:var(--amb)}
+.item p{color:var(--ink);font-size:15px;margin:4px 0 0}
+.item .fix{color:var(--mute);font-size:14.5px}
+.sub{color:var(--mute);max-width:70ch}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.pal{border-radius:16px;padding:14px;color:#fff;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line)}
+.pal b{font-family:Sora,Inter,sans-serif;font-size:17px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips i{width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
+.pal small{font-size:12.5px;opacity:.8;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.big{padding-left:1.2em;margin:8px 0 0}
+ol.big li{margin:0 0 12px}
+ol.big b{font-family:Sora,Inter,sans-serif}
+.note{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:14.5px;margin-top:14px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){.row{grid-template-columns:7.2em minmax(0,1fr) 2em}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:600;flex:none}.sw{grid-template-columns:minmax(0,1fr)}.pal{min-height:110px}}
+@media(prefers-reduced-motion:no-preference){.bar i{animation:grow .7s ease-out both}@keyframes grow{from{width:0}}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Zenith Music: what's still Melo, and a design guide for the other apps</h1>
+   <p class="lede">Nothing is sent to Melo or its developer. What's left is visible text and links that still point to Melo, a release setup that isn't ready yet, and a few licence questions about fonts and icons.</p>
+   <p class="meta">11 helpers read all of the app, about 160,000 lines, each file to its last line. 5 December 2026. The full notes are in <code>design/audit-2026-12/</code> in the project.</p>
+   <div class="verdict">
+    <div><b>Safe today</b>Firebase, the listener counter and Melo's servers are all off. Spotify, YouTube Music and the other services work without Melo.</div>
+    <div><b>Worth fixing soon</b>The privacy switches and the first-run screen ask about Firebase, which no longer exists. A few names, links and file names still say Melo.</div>
+    <div><b>Before sharing with friends</b>The release script, signing key and version number are still Melo's. The fonts and icons are Apple's.</div>
+   </div>
+  </div>
+  <div class="tally" aria-label="Count of findings by what to do">
+   <h3>Every leftover, by what to do about it</h3>
+   <div id="tally"></div>
+   <p class="meta" style="margin-top:8px">Each group is listed below. "Keep" items stay on purpose, so that pulling Melo's future fixes stays easy.</p>
+  </div>
+ </div>
+</header>
+<nav class="nav"><div class="wrap"><a href="#visible">You can see it</a><a href="#melo-deps">Needs Melo</a><a href="#release">Before release</a><a href="#licence">Licences</a><a href="#services">Other services</a><a href="#keep">Kept on purpose</a><a href="#design">Design guide</a><a href="#copy">Worth copying</a><a href="#avoid">Fix or avoid</a></div></nav>
+
+<main>
+<section class="band" id="visible"><div class="wrap">
+ <h2>Things you or your friends can see</h2>
+ <p class="sub">These are the ones I'd fix first. All of them are small text or link changes, and none of them removes a feature.</p>
+ <div class="group" id="g-visible"></div>
+</div></section>
+
+<section class="band" id="melo-deps"><div class="wrap">
+ <h2>Things that still need Melo's online files</h2>
+ <p class="sub">They work today. They'd break if Melo's developer deleted or renamed the file.</p>
+ <div class="group" id="g-deps"></div>
+</div></section>
+
+<section class="band" id="release"><div class="wrap">
+ <h2>Before the first real release</h2>
+ <p class="sub">These only matter once you build an app to hand to your friends or make the GitHub repo. Until then they're harmless.</p>
+ <div class="group" id="g-release"></div>
+</div></section>
+
+<section class="band" id="licence"><div class="wrap">
+ <h2>Licence questions</h2>
+ <p class="sub">For a private app shared with two friends, the practical risk is small. They'd matter if the app or the website ever went public, so they're good to settle during the design phase.</p>
+ <div class="group" id="g-law"></div>
+</div></section>
+
+<section class="band" id="services"><div class="wrap">
+ <h2>Other services the app relies on (not Melo)</h2>
+ <p class="sub">For your information only. These came with Melo and aren't Melo's. Any of them can change without warning.</p>
+ <div class="group" id="g-svc"></div>
+</div></section>
+
+<section class="band" id="keep"><div class="wrap">
+ <h2>Kept on purpose</h2>
+ <div class="group" id="g-keep"></div>
+ <div class="note"><b>Two reader mistakes, corrected:</b> One reader thought the welcome card still draws Melo's "M". It draws our Z and note; only the code name <code>MeloMark</code> is old, and you saw the Z on your phone. The Settings › About link to Melo's GitHub is the required GPL credit, so it isn't a leftover.</div>
+</div></section>
+
+<section class="band" id="design" style="background:var(--card)"><div class="wrap">
+ <h2>Design guide: what Zenith Music is made of</h2>
+ <p class="sub">The exact values, so Zenith Tracker, Zenith Streaming and the website can look and feel like the same family. On the web, each one becomes a CSS variable.</p>
+ <div class="sw" id="pals"></div>
+ <div class="grid2" style="margin-top:22px">
+  <div><h3>Colour by job, not by name</h3><div class="scroll"><table class="stack"><thead><tr><th>Role</th><th>Value</th><th>Used for</th></tr></thead><tbody id="roles"></tbody></table></div></div>
+  <div><h3>Type scale (font: SF Pro today; see licences)</h3><div class="scroll"><table class="stack"><thead><tr><th>Style</th><th>Size / line</th><th>Weight</th><th>Used for</th></tr></thead><tbody id="type"></tbody></table></div></div>
+ </div>
+ <div class="grid2" style="margin-top:22px">
+  <div><h3>Spacing, corners and sizes</h3><div class="scroll"><table class="stack"><thead><tr><th>Token</th><th>Values</th></tr></thead><tbody id="space"></tbody></table></div></div>
+  <div><h3>Motion and touch</h3><div class="scroll"><table class="stack"><thead><tr><th>Token</th><th>Values</th></tr></thead><tbody id="motion"></tbody></table></div></div>
+ </div>
+ <h3 style="margin-top:22px">Glass: three looks with a fallback</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Style</th><th>Recipe</th><th>On the web</th></tr></thead><tbody id="glass"></tbody></table></div>
+</div></section>
+
+<section class="band" id="copy"><div class="wrap">
+ <h2>Worth copying into the other apps</h2>
+ <p class="sub">The parts that make Zenith Music feel high quality, in the order I'd bring them over.</p>
+ <ol class="big" id="copylist"></ol>
+</div></section>
+
+<section class="band" id="avoid" style="background:var(--card)"><div class="wrap">
+ <h2>Weak spots: fix here, avoid in the new apps</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>Problem</th><th>Where</th><th>Better rule</th></tr></thead><tbody id="avoidrows"></tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Built from the 18 reader reports in <code>~/Desktop/zenith-music/design/audit-2026-12/</code>. Nothing in the app was changed by this audit, and nothing has been decided yet. Each fix waits for your go-ahead.</div></footer>
+</main>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T={see:['see','Users see it'],priv:['priv','Privacy'],law:['law','Licence'],rel:['','Release'],info:['','FYI'],keep:['','Keep']};
+const item=(t,tags,p,fix)=>({t,tags,p,fix});
+const visible=[
+item('Privacy switches and the first-run screen describe Firebase',['see','priv'],'The first screen of a fresh install asks to share stats "through Firebase Analytics". Settings › Data › Privacy has "Share usage analytics" and "Send crash reports" switches, and says the app "always tells its server" for a listener count. None of that is true any more: Firebase and the counter are both off, so the switches do nothing. All 6 languages.','Fix: drop the consent step and the two switches, or reword them to "Nothing leaves your phone". You already said yes to this idea; it needs one build.'),
+item('Privacy policy link opens Melo\'s page',['see','priv'],'The "Privacy policy" row (Settings and the first-run screen) opens Melo\'s PRIVACY.md on GitHub, which describes Melo\'s Firebase and servers.','Fix: remove the row along with the switches, or point it to a short Zenith privacy page later.'),
+item('Melo\'s slogan on the sign-in screen',['see'],'"Made for listening." and "Spotify. YouTube Music. Your files. All in one quiet place." are Melo\'s exact words, shown every time someone signs in or out.','Fix: write a Zenith line, or keep it if you like it. Your call.'),
+item('Files saved with "melo" in the name',['see'],'A backup is suggested as melo-backup.json. Shared lyric videos and images are saved as melo-lyrics-….mp4/png (the folder is already "Zenith Music").','Fix: rename to zenith-music-backup.json and zenith-lyrics-…. Old backups still restore.'),
+item('The app introduces itself as "Melo" to other services',['priv'],'In 5 places, requests say "Melo" as the app\'s name: lyrics sites, Google Translate, add-on servers, the update check on GitHub, and Last.fm ("Melo (github.com/aarush-io/melo)"). Nobody in the app sees it, but those services log it as Melo.','Fix: one shared name, "Zenith Music/version", in all 5 places.'),
+item('Discord status button opens a page that doesn\'t exist yet',['see'],'The second button on your Discord status, "Visit Zenith Music", is on by default and links to github.com/maysalim-sudo/zenith-music, which doesn\'t exist yet. Friends who tap it get an error page.','Fix: turn that button off by default until the repo exists.'),
+item('"Paste it into a GitHub issue"',['see'],'Settings › Diagnostics tells people to send the report as a GitHub issue. There is no Zenith issue tracker.','Fix: reword to "Send it to Salim", or similar.'),
+item('Some colours ignore your theme',['see'],'Menus, the share sheet and dialogs stay iOS grey. Switches are always green. The home-screen widget placeholder is blue-grey. The splash screen is a slightly different black (#0B0B0B) from the page. Several home tiles use Melo\'s old plum, navy and crimson. Night Sky and Solar don\'t reach these.','Fix: during the design phase, take these colours from the theme. It\'s a design choice, not a rename.'),
+];
+const deps=[
+item('AutoMix sound models download from Melo\'s release',['info'],'The two AutoMix files (about 31 MB) download from Melo\'s GitHub release. The app checks their exact size and fingerprint, so a swapped file is rejected. If Melo deletes them, a new install can never turn on AutoMix.','Fix: copy the two files to your own release once the repo exists, and change one line.'),
+item('Discord status uses Melo\'s Discord app',['see'],'The status already says "Listening to Zenith Music". The small icon comes from Melo\'s Discord registration. If Melo deletes it, the cover art on the status breaks.','Optional: create your own free Discord app and send me its number.'),
+];
+const release=[
+item('Release script still builds "Melo" apps',['rel'],'scripts/package-release.ps1 checks for the old in.melo ID and names files Melo-v….apk. The in-app updater only looks for Zenith-Music-v….apk, so updates would never be found.','Fix before the first release: rename in the script and the two build guides.'),
+item('Signing-key script would create a key named "Melo"',['rel'],'scripts/create-signing-key.ps1 makes the key as CN=Melo. The key\'s name can\'t change after the first release, and every update must use the same key.','Decide before making the key: I\'ll ask you first, as agreed.'),
+item('Version number is Melo\'s 1.4.1',['rel'],'The update checker offers a release only if its number is higher. Keep counting from 1.4.1, or restart at 1.0.0 for a fresh start.','Your call. Restarting is fine because nobody has an older Zenith build.'),
+item('README and website files are Melo\'s',['rel'],'The README still has Melo\'s logo, the Discord invite, Melo\'s signing fingerprint, download buttons, and a donation QR code with the developer\'s UPI ID. A "live listeners" badge calls Melo\'s server whenever someone views the page. docs/ holds Melo\'s website, which would go live if GitHub Pages were turned on.','Fix before the repo exists: a short Zenith README with the fork notice and credits; delete the donation, Discord and badge parts.'),
+item('PRIVACY.md, FAQ, issue templates, CHANGELOG',['rel'],'They describe Melo\'s Firebase, its server and its issue tracker.','Rewrite or delete for a private repo. Low priority.'),
+item('release-linux/ isn\'t ignored by git',['rel'],'A build-output folder could be committed by accident.','Add it to .gitignore. One line.'),
+item('stats-api/ is Melo\'s listener-count server',['rel'],'The whole folder is the backend for Melo\'s public listener count. The app doesn\'t use it, because the address is empty.','Delete the folder or leave it; just never point the app at it.'),
+];
+const law=[
+item('Apple\'s SF Pro font is built into the app',['law'],'Used for all text, the widgets and every shared lyric card. Apple\'s licence only allows SF Pro on Apple products, not inside an Android app.','Swap it for a free font with the same feel (Inter, or Sora from the mock-ups). It\'s one file to change, and it suits the design phase.'),
+item('The icons are Apple\'s SF Symbols',['law'],'Every icon comes through one file (MeloIcons.kt) from an SF Symbols port. The Android Auto icons look like SF Symbols too. Same licence issue as the font.','Later: switch to Material Symbols (free). One file, because every icon goes through it.'),
+item('Google Sans Flex for page titles',['law'],'The big detail-page titles use gflex_variable.ttf. Its licence wasn\'t confirmed in the repo, and the README doesn\'t credit it.','Check its licence; credit or replace it.'),
+item('Discord code says "cannot be copied without permission"',['law'],'5 files of the Kizzy Discord code carry that header, which conflicts with GPL. Inherited from Melo.','Keep the headers. Low risk for a private app.'),
+item('GPL and AGPL: friends can ask for the source',['law'],'Because the app is GPL (and AutoMix is AGPL), anyone you give the app to may ask for its source.','Easy: a private repo or a zip "available on request" is enough. Keep every copyright header and credit.'),
+];
+const svc=[
+item('Lyrics come from community servers',['info'],'Six lyric sources, some run by individuals (LyricsPlus mirrors, KuGou, LRCLIB…). They receive the song title, artist and album.',''),
+item('Moving album covers',['info'],'From a community Cloudflare worker, plus Apple Music, Tidal and Spotify through unofficial routes.',''),
+item('YouTube playback settings come from ZemerTeam\'s GitHub',['info'],'Downloaded at start-up. If that repo disappears, playback falls back to another method.',''),
+item('Spotify and Discord sign-in act like the official apps',['info'],'This is how Melo works without official access. It\'s against those services\' rules, though rarely enforced.',''),
+item('Last.fm scrobbling needs your own key',['info'],'Libre.fm and ListenBrainz work as they are. Last.fm only works if you create a free API key; Melo\'s isn\'t included.',''),
+];
+const keep=[
+item('Internal Melo names',['keep'],'The in.melo package, Melo* class names, melo_* resources, log tags and the "spotifeur" storage IDs (from before Melo) never show in the app. Renaming them would make every merge of Melo\'s fixes conflict.',''),
+item('Copyright headers and credits',['keep'],'"Copyright Melo Project" on every file, plus BitChord, Mornye, Orchard, Kyant0 and others. The licences require them.',''),
+item('Firebase code and libraries',['keep'],'They\'re still in the app but do nothing without Firebase\'s setup file. Removing them would touch many Melo files.',''),
+];
+const render=(id,arr)=>{document.getElementById(id).innerHTML=arr.map(x=>`<div class="item"><h3>${esc(x.t)} ${x.tags.map(k=>`<span class="tag ${T[k][0]}">${T[k][1]}</span>`).join('')}</h3><p>${esc(x.p)}</p>${x.fix?`<p class="fix">${esc(x.fix)}</p>`:''}</div>`).join('')};
+render('g-visible',visible);render('g-deps',deps);render('g-release',release);render('g-law',law);render('g-svc',svc);render('g-keep',keep);
+const groups=[['You can see it',visible.length,'var(--teal)'],['Needs Melo',deps.length,'var(--teal)'],['Before release',release.length,'var(--vio)'],['Licences',law.length,'var(--amb)'],['Other services',svc.length,'var(--mute)'],['Kept on purpose',keep.length,'var(--line)']];
+const mx=Math.max(...groups.map(g=>g[1]));
+document.getElementById('tally').innerHTML=groups.map(g=>`<div class="row"><span>${g[0]}</span><div class="bar"><i style="width:${g[1]/mx*100}%;background:${g[2]}"></i></div><span class="num">${g[1]}</span></div>`).join('');
+const pals=[['Zenith (default)','#07090A','#4FD1C5','#0F766E',['#0E1314','#151C1D','#1F2829','#2B3537'],'#2FB7AA'],['Night Sky','#0A0718','#B9A6FF','#5B3FD1',['#120D25','#1A1431','#251D40','#312851'],'#7C5CFF'],['Solar','#0D0A08','#FFB86B','#B45309',['#15110E','#1D1915','#29231D','#352E26'],'#FF9F43']];
+document.getElementById('pals').innerHTML=pals.map(p=>`<div class="pal" style="background:radial-gradient(120% 90% at 85% 0%,${p[5]}55,transparent 60%),${p[1]}"><b style="color:${p[2]}">${p[0]}</b><div class="chips">${p[4].map(c=>`<i style="background:${c}" title="${c}"></i>`).join('')}<i style="background:${p[2]}"></i></div><small>Page ${p[1]} · accent ${p[2]} · light-mode accent ${p[3]} · glow ${p[5]}</small></div>`).join('');
+const rows=(id,arr)=>{document.getElementById(id).innerHTML=arr.map(r=>`<tr>${r.map((c,i)=>`<td${i===1?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')};
+rows('roles',[['label','text colour','main text'],['secondaryLabel','muted text','second lines'],['tertiaryLabel','text at 32%','hints'],['separator','outline','hairlines (0.5 dp)'],['controlFill','text at 10%','button and field fill'],['selectedFill','text at 18%','selected rows'],['pressedFill','text at 8%','press shade'],['artworkOutline','text at 12%','1 dp ring on every cover']]);
+rows('type',[['Large title','34 / 41','Bold, -0.4','Home, Library, Search'],['Page title','28 / 34','Bold','sheets, pages'],['Section','22 / 28','Bold','section headers'],['Card title','20 / 25','Bold','cards'],['Row title','17 / 22','SemiBold','list rows'],['Button','15 / 20','SemiBold','labels'],['Body','16 / 22','Regular','running text'],['Second line','14 / 19','Regular','row details'],['Caption','12 / 16','Regular','captions'],['Badge','11 / 13','SemiBold, +0.1','badges']]);
+rows('space',[['Spacing (4 dp steps)','4, 8, 12, 16, 20, 24, 32, 48'],['Page edge','16 dp, section gap 32, row gap 8'],['Corners','4, 6, 8 art, 10 control, 12 card, 14 row, 16 tile, 18 group, 20 panel, 24 popup, 26 menu, 28 sheet, pill'],['Cover sizes','40, 48, 56 list, 64 hero; shelf card 150'],['Row height','72 dp minimum'],['Icons','16, 20, 24, 32'],['Floating bar','max 440 dp wide (tablets centre it)']]);
+rows('motion',[['Durations','150 fast, 220 standard, 320 emphasised (ms)'],['Easing','cubic-bezier(.25,.1,.25,1)'],['Springs','press 0.8 / 900 · move no-bounce / 500 · bounce 0.6 / 420'],['Press','scale 0.96, spring 0.8 / 650, plus a light shade'],['Song change','new cover grows through the old in patches, 2.6 s; colours fade 1.4 s'],['Touch target','drawn 40 dp, touchable 48 dp'],['Haptics','11 named feelings (tap, toggle on/off, skip, pause…), never raw strengths'],['Reduced motion','one switch turns springs and fades into instant changes']]);
+rows('glass',[['Glass','blur 10 dp, saturation 0.9, transparency 0.9, a slight lens, 0.5 dp light rim, soft top sheen. Needs Android 12, lens Android 13','backdrop-filter: blur(10px) saturate(.9); 0.5px inner border; top white gradient 22% → 0'],['Frost','blur 24 dp, theme near-black at 65% (light: #F7F7F9 at 60%), +15% where text sits','backdrop-filter: blur(24px); background at 65%'],['Solid','plain surface step 2, 0.5 dp edge; automatic fallback on old phones','plain background; no filter']]);
+const copy=[['The liquid selection pill','The tab bar and segmented control pill lifts, stretches with speed, overshoots a little and settles flat. Every spring value is written down, so it can be rebuilt on the web with the same feel.'],['Colour from the cover, always readable','Each album page and the player take their colours from the artwork, and the text colour is adjusted until it reaches 4.5:1 contrast. Works the same for posters in Tracker and Streaming.'],['The song-change moment','The new cover grows through the old one in soft patches while it unblurs, and the background colours drift over 1.4 s. Skipping never flashes.'],['Feelings, not vibrations','11 named haptics (toggle on rises, off falls, skip next speeds up…), tuned per phone, all switched off by one setting.'],['Swipe with resistance','Swipes resist at first, click, then move freely, so scrolling never dismisses something by accident. Undo bars replace "Are you sure?" dialogs.'],['One settings system','Grouped lists, hairlines at the text edge, and a search that filters every settings page at once. Ideal for the website\'s settings too.'],['A small kit of controls','Button, tonal button, icon button, field, search field, spinner, progress, check, menu, snackbar and top bar, all in the same glass with no ripple. This is the core to carry over.'],['Smooth on cheap phones','Effects are stepped (blur in 2 px steps, background blobs at 8 fps and paused while you touch), and every animation runs in the draw step, so scrolling stays at full speed.'],['Fallbacks everywhere','Glass becomes frost or solid on old phones, the cover blend becomes a fade, and reduced motion becomes instant.'],['One logo script','Every icon, splash and banner for all three themes comes from one geometry file. Add a theme and rerun it. This is how the Zenith family should share its marks.']];
+document.getElementById('copylist').innerHTML=copy.map(c=>`<li><b>${esc(c[0])}.</b> ${esc(c[1])}</li>`).join('');
+rows('avoidrows',[['Tokens exist but aren\'t enforced','about 1,700 raw sizes vs 593 token uses; 25+ one-off durations','Every size, radius and duration comes from the token list'],['Four different "disabled" opacities','0.35, 0.38, 0.45, 0.6','One disabled value (0.38)'],['Theme stops at the accent','menus, share sheet, widget, TV, switches, light mode','Menus, sheets and switches use the theme\'s surfaces and accent'],['Reduced motion only partly respected','switch, slider, menus, dialogs, lyric dots','Every animation reads the one motion switch'],['Haptics switch misses some places','dice, sliders, tabs, queue, scrubber','All vibration goes through the one haptics layer'],['Some touch targets under 48 dp','segmented control ~36, search clear 40, cast refresh 36','Drawn 40, touchable 48, always'],['Untranslated English text','loading messages, some errors, "Tap to connect"','Every visible word in the string files'],['Same header written 3 times','album, artist, equalizer headers','Build it once as a component'],['Song menu waits 180 ms before acting','Play, Like and Share in the song sheet','Act at once and show the press at the same time'],['Loading circle turns into a square','song list placeholders','Placeholder shape matches the final art']]);
+}
+</script>
+</body>
+</html>

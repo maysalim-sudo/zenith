@@ -1,0 +1,29 @@
+.DS_Store
+*.apkm
+*.apk
+*.so
+*.dex
+# Android build outputs
+build/
+.gradle/
+.gradle-local/
+.tooling/
+.signing/
+.apkmirror-page.html
+.artifacts/
+local.properties
+*.keystore
+*.jks
+.idea/
+*.iml
+
+.kotlin/
+
+# Release output
+dist/
+
+# Native build output (CMake)
+.cxx/
+
+# Zenith Music: local release output
+release-linux/
