@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CloudflarePass } from '@/features/cloudflare/CloudflarePass';
+import { HiddenPass } from '@/features/cloudflare/HiddenPass';
 import { UndoBar } from '@/ui/kit';
 import { useSettingsLoaded } from '@/store/settings';
 import { useTheme } from '@/ui/theme';
@@ -38,6 +39,7 @@ export default function RootLayout() {
             <Stack.Screen name="sources" />
             <Stack.Screen name="read/[source]/[chapter]" options={{ animation: 'fade' }} />
           </Stack>
+          <HiddenPass />
           <CloudflarePass />
           <UndoBar bottomOffset={72} />
         </QueryClientProvider>

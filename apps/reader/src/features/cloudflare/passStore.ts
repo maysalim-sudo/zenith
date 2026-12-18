@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SourceId } from '../../sources/types.ts';
+import { markPassed } from './backgroundPass.ts';
 
 // Sites that answered with a Cloudflare check wait here, one at a time, for the
 // in-app browser (CloudflarePass) to get past it. Each request resolves to
@@ -32,6 +33,7 @@ export function finishPass(passed: boolean) {
   const [first, ...rest] = queue;
   if (!first) return;
   queue = rest;
+  markPassed(first.site, passed);
   first.done(passed);
   notify();
 }
