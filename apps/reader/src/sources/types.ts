@@ -1,6 +1,16 @@
 // What a source (one manga site) gives the app. Pure types.
 
-export type SourceId = 'kissmanga' | 'mangagg' | 'manhwatop' | 'mangaread' | 'ravenscans';
+export type SourceId =
+  | 'kissmanga'
+  | 'mangagg'
+  | 'manhwatop'
+  | 'mangaread'
+  | 'ravenscans'
+  | 'sparkmanga'
+  | 'niji'
+  | 'arbxcomix'
+  | 'yonaber'
+  | 'arabtaku';
 
 /** A title as it appears in search results. */
 export interface TitleRef {

@@ -1,12 +1,12 @@
 import { fetchText } from './http.ts';
-import { chapterPageCount, parseChapterImages, parseChapters, parseGenres, parseSearch, parseTitle } from './madara.ts';
+import { chapterPageCount, mangaPostId, parseChapterImages, parseChapters, parseGenres, parseSearch, parseTitle } from './madara.ts';
 import { DEFAULT_QUERY, matchesGenres, searchUrl, type Genre, type Query } from './filters.ts';
 import { parseThemesiaChapters, parseThemesiaGenres, parseThemesiaImages, parseThemesiaSearch, parseThemesiaTitle, themesiaSearchUrl } from './themesia.ts';
 import { canShow } from './safety.ts';
 import { SITES, siteOf } from './sites.ts';
 import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
 
-type Fetcher = (site: SourceId, url: string, opts?: { method?: 'GET' | 'POST'; referer?: string; signal?: AbortSignal }) => Promise<string>;
+type Fetcher = (site: SourceId, url: string, opts?: { method?: 'GET' | 'POST'; referer?: string; signal?: AbortSignal; body?: string }) => Promise<string>;
 import { SiteBlocked } from './http.ts';
 
 // The app's one way to read the sites. Every site is read as Madara until it's
@@ -76,7 +76,8 @@ export async function getChapters(ref: Pick<TitleRef, 'source' | 'url'>, fetcher
   const { base, template } = siteOf(ref.source);
   if (template === 'themesia') return parseThemesiaChapters(await fetcher(ref.source, ref.url), base);
   const ajax = ref.url.replace(/\/?$/, '/') + 'ajax/chapters/';
-  const first = await fetcher(ref.source, ajax, { method: 'POST', referer: ref.url });
+  // Some sites don't have this address (it answers 404): they're asked the older ways below.
+  const first = await fetcher(ref.source, ajax, { method: 'POST', referer: ref.url }).catch(() => '');
   const pages = chapterPageCount(first);
   const lists = [parseChapters(first, base)];
   for (let t = 2; t <= pages; t += 4) {
@@ -87,7 +88,15 @@ export async function getChapters(ref: Pick<TitleRef, 'source' | 'url'>, fetcher
   const seen = new Set<string>();
   const list = lists.flat().filter((c) => !seen.has(c.url) && !!seen.add(c.url));
   if (list.length) return list;
-  return parseChapters(await fetcher(ref.source, ref.url), base);
+  // Older sites keep the list on the title page (Hizo Manga)...
+  const page = await fetcher(ref.source, ref.url);
+  const onPage = parseChapters(page, base);
+  if (onPage.length) return onPage;
+  // ...or hand it out through admin-ajax, by the title's number (Niji).
+  const id = mangaPostId(page);
+  if (!id) return [];
+  const html = await fetcher(ref.source, `${base}/wp-admin/admin-ajax.php`, { method: 'POST', referer: ref.url, body: `action=manga_get_chapters&manga=${id}` });
+  return parseChapters(html, base);
 }
 
 export async function getPages(source: SourceId, chapterUrl: string): Promise<string[]> {

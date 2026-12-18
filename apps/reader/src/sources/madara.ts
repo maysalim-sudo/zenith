@@ -43,17 +43,26 @@ export const genresIn = (root: HTMLElement, selector: string) =>
 export function parseSearch(html: string, base: string, source: SourceId): TitleRef[] {
   const root = parse(html);
   const out: TitleRef[] = [];
+  const seen = new Set<string>();
+  const add = (t: TitleRef) => {
+    if (seen.has(t.url)) return;
+    seen.add(t.url);
+    out.push(t);
+  };
   for (const item of root.querySelectorAll('.c-tabs-item__content')) {
     const link = item.querySelector('.post-title a');
     const url = absolute(link?.getAttribute('href'), base);
     if (!link || !url) continue;
-    out.push({
-      source,
-      url,
-      name: clean(link.text),
-      cover: imageOf(item.querySelector('.tab-thumb img'), base),
-      genres: genresIn(item, '.mg_genres .summary-content a'),
-    });
+    add({ source, url, name: clean(link.text), cover: imageOf(item.querySelector('.tab-thumb img'), base), genres: genresIn(item, '.mg_genres .summary-content a') });
+  }
+  // Newer Madara versions show results as a grid of cards instead (ArHentai, ArbX Comix).
+  if (!out.length) {
+    for (const item of root.querySelectorAll('.page-item-detail')) {
+      const link = item.querySelector('.post-title a, h3 a, .item-summary a');
+      const url = absolute(link?.getAttribute('href'), base);
+      if (!link || !url) continue;
+      add({ source, url, name: clean(link.text), cover: imageOf(item.querySelector('.item-thumb img, img'), base), genres: [] });
+    }
   }
   return out;
 }
@@ -88,7 +97,9 @@ export function parseChapters(html: string, base: string): ChapterRef[] {
   const out: ChapterRef[] = [];
   for (const li of root.querySelectorAll('li.wp-manga-chapter')) {
     const a = li.querySelector('a');
-    const url = absolute(a?.getAttribute('href'), base);
+    const href = a?.getAttribute('href')?.trim();
+    // Locked chapters link to "#" (Niji): there's nothing to read there.
+    const url = href && href !== '#' ? absolute(href, base) : null;
     if (!a || !url) continue;
     const date = clean(li.querySelector('.chapter-release-date')?.text ?? '');
     out.push({ url, name: clean(a.text), date: date || null });
@@ -103,6 +114,12 @@ export function chapterPageCount(html: string): number {
     .map((a) => Number(a.getAttribute('data-page')))
     .filter((n) => Number.isFinite(n));
   return Math.max(1, ...pages);
+}
+
+/** The title's number on older Madara sites, used to ask admin-ajax for its chapters. */
+export function mangaPostId(html: string): string | null {
+  const root = parse(html);
+  return root.querySelector('#manga-chapters-holder')?.getAttribute('data-id') ?? root.querySelector('.rating-post-id')?.getAttribute('value') ?? null;
 }
 
 /** The chapter's page images, in reading order. */

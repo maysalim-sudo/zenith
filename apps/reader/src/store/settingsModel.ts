@@ -1,4 +1,6 @@
 import type { ThemeName } from '../ui/theme/themes';
+import { DEFAULT_SOURCES, SITES } from '../sources/sites.ts';
+import type { SourceId } from '../sources/types.ts';
 
 // Every Reader setting, its defaults, and how saved values are read back.
 // Pure (no storage), so tests run it; settings.ts keeps it on the phone.
@@ -20,6 +22,8 @@ export interface Settings {
   pagesDirection: PagesDirection;
   /** How a title's chapters are listed. */
   chapterOrder: 'newest' | 'oldest';
+  /** The sites Search asks, switched on in Settings → Sources. */
+  sources: SourceId[];
 }
 
 export type SettingsPatch = Partial<Settings>;
@@ -34,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mangaMode: 'strip',
   pagesDirection: 'rtl',
   chapterOrder: 'newest',
+  sources: DEFAULT_SOURCES,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -59,9 +64,17 @@ export function mergeSettings(saved: unknown): Settings {
     mangaMode: oneOf(raw.mangaMode, ['strip', 'pages'] as const, d.mangaMode),
     pagesDirection: oneOf(raw.pagesDirection, ['rtl', 'ltr'] as const, d.pagesDirection),
     chapterOrder: oneOf(raw.chapterOrder, ['newest', 'oldest'] as const, d.chapterOrder),
+    sources: readSources(raw.sources),
   };
 }
 
 export function patchSettings(current: Settings, patch: SettingsPatch): Settings {
   return { ...current, ...patch };
+}
+
+function readSources(v: unknown): SourceId[] {
+  if (!Array.isArray(v)) return [...DEFAULT_SOURCES];
+  const known = SITES.map((s) => s.id) as string[];
+  const list = v.filter((x, i): x is SourceId => typeof x === 'string' && known.includes(x) && v.indexOf(x) === i);
+  return list.length ? list : [...DEFAULT_SOURCES];
 }

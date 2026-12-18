@@ -10,9 +10,9 @@ import { SiteSection, type SiteState } from '@/features/search/SiteSection';
 import { getTitle, MissingGenre, safeResults, search, searchAll } from '@/sources';
 import { DEFAULT_QUERY, isFiltered, SORTS, STATUSES, type Query } from '@/sources/filters';
 import { SiteBlocked } from '@/sources/http';
-import { SITES } from '@/sources/sites';
+import { enabledSites } from '@/sources/sites';
 import type { SourceId, TitleRef } from '@/sources/types';
-import { getSettings } from '@/store/settings';
+import { getSettings, useSettings } from '@/store/settings';
 import { IconButton, SearchField, Txt } from '@/ui/kit';
 import { useContentBottomInset } from '@/ui/TabBar';
 import { useTheme } from '@/ui/theme';
@@ -32,6 +32,10 @@ export default function SearchScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [picking, setPicking] = useState<TitleRef | null>(null);
   const run = useRef(0);
+  const settings = useSettings();
+  // The sites switched on in Settings → Sources, without adult sites while Adult titles is off.
+  const mine = enabledSites(settings.sources, settings.adultTitles).map((s) => s.id);
+  const mineKey = mine.join(',');
 
   const put = (id: number, site: SourceId, value: SiteState) => {
     if (run.current === id) setResults((r) => ({ ...r, [site]: value }));
@@ -66,10 +70,12 @@ export default function SearchScreen() {
     }
   };
 
-  // Something to browse straight away.
+  // Something to browse straight away, and again when the switched-on sites change.
   useEffect(() => {
-    void go(DEFAULT_QUERY);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const q = { ...query, sites: mine };
+    setQuery(q);
+    void go(q);
+  }, [mineKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (patch: Partial<Query> = {}) => {
     const q = { ...query, text: text.trim(), ...patch };
@@ -77,7 +83,7 @@ export default function SearchScreen() {
     void go(q);
   };
 
-  const filtered = isFiltered(query);
+  const filtered = isFiltered(query, mine);
   const sortLabel = SORTS.find((s) => s.id === query.sort)?.label;
   const summary = [query.sort !== 'auto' ? sortLabel : null, ...query.types, query.status !== 'any' ? STATUSES.find((s) => s.id === query.status)?.label : null, ...query.genres].filter(Boolean).join(' · ');
 
@@ -114,7 +120,7 @@ export default function SearchScreen() {
         </Txt>
       </View>
       <ScrollView contentContainerStyle={{ paddingTop: t.space.lg, paddingBottom: bottom, gap: t.space.xxl }} keyboardShouldPersistTaps="handled">
-        {SITES.filter((s) => query.sites.includes(s.id)).map((site) => (
+        {enabledSites(query.sites, settings.adultTitles).map((site) => (
           <SiteSection
             key={site.id}
             site={site}
@@ -129,6 +135,7 @@ export default function SearchScreen() {
       <FilterSheet
         visible={filtersOpen}
         value={query}
+        mine={mine}
         onClose={() => setFiltersOpen(false)}
         onApply={(q) => {
           setFiltersOpen(false);

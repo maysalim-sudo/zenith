@@ -1,5 +1,5 @@
 import { genreKey, isBlocked } from './safety.ts';
-import { ADULT_GENRES, SITES, type Site } from './sites.ts';
+import { ADULT_GENRES, DEFAULT_SOURCES, type Site } from './sites.ts';
 import type { SourceId, TitleRef } from './types.ts';
 
 // What Search can ask the sites for, and how it becomes each site's search address.
@@ -39,7 +39,7 @@ export const STATUSES: { id: Status; label: string }[] = [
   { id: 'completed', label: 'Completed' },
 ];
 
-export const DEFAULT_QUERY: Query = { text: '', genres: [], types: [], status: 'any', sort: 'auto', sites: SITES.map((s) => s.id) };
+export const DEFAULT_QUERY: Query = { text: '', genres: [], types: [], status: 'any', sort: 'auto', sites: DEFAULT_SOURCES };
 
 const ORDER: Record<Exclude<Sort, 'auto'>, string> = {
   relevance: '',
@@ -51,9 +51,10 @@ const ORDER: Record<Exclude<Sort, 'auto'>, string> = {
 };
 const STATUS: Record<Status, string | null> = { any: null, ongoing: 'on-going', completed: 'end' };
 
-/** Is anything chosen beyond the words? */
-export function isFiltered(q: Query): boolean {
-  return q.genres.length > 0 || q.types.length > 0 || q.status !== 'any' || q.sort !== 'auto' || q.sites.length !== SITES.length;
+/** Is anything chosen beyond the words? `mine` are the sites switched on in Settings. */
+export function isFiltered(q: Query, mine: SourceId[]): boolean {
+  const sameSites = q.sites.length === mine.length && mine.every((s) => q.sites.includes(s));
+  return q.genres.length > 0 || q.types.length > 0 || q.status !== 'any' || q.sort !== 'auto' || !sameSites;
 }
 
 /**

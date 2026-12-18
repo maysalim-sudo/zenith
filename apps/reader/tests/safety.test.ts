@@ -32,7 +32,8 @@ test('the switch never unblocks', () => {
   }
 });
 
-test('the five sites, in the order Salim gave them', () => {
-  assert.deepEqual(SITES.map((s) => s.id), ['ravenscans', 'kissmanga', 'mangagg', 'manhwatop', 'mangaread']);
+test('the five sites come first, in the order Salim gave them', () => {
+  assert.deepEqual(SITES.slice(0, 5).map((s) => s.id), ['ravenscans', 'kissmanga', 'mangagg', 'manhwatop', 'mangaread']);
+  assert.equal(new Set(SITES.map((s) => s.id)).size, SITES.length, 'each site once');
   for (const s of SITES) assert.match(s.base, /^https:\/\/[^/]+$/);
 });

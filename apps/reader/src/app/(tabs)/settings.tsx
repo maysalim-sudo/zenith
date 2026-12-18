@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Globe } from 'lucide-react-native';
 import { SITES } from '@/sources/sites';
 import { setSettings, useSettings } from '@/store/settings';
 import { Dialog, Group, Row, Segmented, StackRow, Switch, Txt } from '@/ui/kit';
@@ -50,10 +52,15 @@ export default function SettingsScreen() {
             right={<Switch label="Adult titles" value={s.adultTitles} onValueChange={(on) => (on ? setAskAdult(true) : setSettings({ adultTitles: false }))} />}
           />
         </Group>
-        <Group title="Sites" footer="Searched all at once, in this order.">
-          {SITES.map((site) => (
-            <Row key={site.id} title={site.name} subtitle={site.base.replace('https://', '')} />
-          ))}
+        <Group title="Sites">
+          <Row
+            title="Sources"
+            subtitle="Which sites Search asks, in English and Arabic"
+            icon={Globe}
+            value={`${s.sources.length} of ${SITES.length} on`}
+            chevron
+            onPress={() => router.push('/sources')}
+          />
         </Group>
         <Txt variant="caption" tone="tertiary" center>
           Zenith Reader
