@@ -4,15 +4,17 @@ import { ActivityIndicator, View } from 'react-native';
 import { Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 import { useSiteImage } from '@/features/titles/useSiteImage';
+import { pageHeight, rememberRatio } from './pageRatios';
 
 /** One page, drawn by the app at the given width; its height follows the picture once it's loaded. */
 export function PageImage({ uri, referer, viaApp, width, fixedHeight, index }: { uri: string; referer: string; viaApp?: boolean; width: number; fixedHeight?: number; index: number }) {
   const t = useTheme();
-  const [ratio, setRatio] = useState<number | null>(null);
+  // Re-render once the real shape is known; the shape itself is remembered across rebuilds.
+  const [, setKnown] = useState(0);
   const [viewFailed, setFailed] = useState(false);
   const picture = useSiteImage(uri, referer, !!viaApp);
   const failed = viewFailed || picture.failed;
-  const height = fixedHeight ?? (ratio ? width * ratio : width * 1.4);
+  const height = pageHeight(uri, width, fixedHeight);
   return (
     <View style={{ width, height, backgroundColor: t.c.page, alignItems: 'center', justifyContent: 'center' }}>
       {failed ? (
@@ -28,7 +30,11 @@ export function PageImage({ uri, referer, viaApp, width, fixedHeight, index }: {
           contentFit="contain"
           recyclingKey={uri}
           accessibilityLabel={`Page ${index + 1}`}
-          onLoad={(e) => e.source.width > 0 && setRatio(e.source.height / e.source.width)}
+          onLoad={(e) => {
+            if (e.source.width <= 0) return;
+            rememberRatio(uri, e.source.height / e.source.width);
+            setKnown((n) => n + 1);
+          }}
           onError={() => setFailed(true)}
         />
       )}

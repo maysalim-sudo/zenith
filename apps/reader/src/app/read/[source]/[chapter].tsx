@@ -14,6 +14,10 @@ import { useSettings } from '@/store/settings';
 import { EmptyState, IconButton, Press, Sheet, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
+// A page counts as on screen once it covers a tenth of the screen, so very tall manhwa pages (often
+// 15× taller than wide, never half on screen) still move the page count.
+const VIEWABILITY = { viewAreaCoveragePercentThreshold: 10 };
+
 const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
 
 /** A chapter, drawn by the app: the site's page and its ads never load. */
@@ -48,11 +52,15 @@ export default function ReadScreen() {
     const p = getProgress()[titleUrl];
     return p && p.chapterUrl === chapterUrl ? p.page : 0;
   }, [titleUrl, chapterUrl]);
+  // Only once per opened chapter: a later reload of its pages must never pull you back.
+  const resumed = useRef<string | null>(null);
   useEffect(() => {
-    if (!pages.data?.length || resumeAt <= 0) return;
+    if (!pages.data?.length || resumed.current === chapterUrl) return;
+    resumed.current = chapterUrl;
+    if (resumeAt <= 0) return;
     const index = Math.min(resumeAt, pages.data.length - 1);
     requestAnimationFrame(() => list.current?.scrollToIndex({ index, animated: false }));
-  }, [pages.data, resumeAt]);
+  }, [pages.data, resumeAt, chapterUrl]);
 
   const total = pages.data?.length ?? 0;
   const onViewable = useRef(({ viewableItems }: Parameters<NonNullable<FlatListProps<string>['onViewableItemsChanged']>>[0]) => {
@@ -103,7 +111,7 @@ export default function ReadScreen() {
           windowSize={7}
           initialNumToRender={3}
           onViewableItemsChanged={onViewable}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
+          viewabilityConfig={VIEWABILITY}
           getItemLayout={paged ? (_, index) => ({ length: width, offset: width * index, index }) : undefined}
           onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
           renderItem={({ item, index }) => (
@@ -112,13 +120,24 @@ export default function ReadScreen() {
             </Pressable>
           )}
           ListFooterComponent={
-            !paged && next ? (
-              <Pressable onPress={() => go(next)} style={{ padding: t.space.xxl, alignItems: 'center' }} accessibilityRole="button">
-                <Txt variant="rowTitle" color={t.c.accent}>
-                  Next: {next.name}
+            paged ? undefined : (
+              <View style={{ paddingVertical: t.space.xxl, paddingBottom: insets.bottom + 140, alignItems: 'center', gap: t.space.md }}>
+                <Txt variant="meta" tone="secondary">
+                  End of {chapter.name}
                 </Txt>
-              </Pressable>
-            ) : undefined
+                {next ? (
+                  <Pressable onPress={() => go(next)} style={{ padding: t.space.md }} accessibilityRole="button">
+                    <Txt variant="rowTitle" color={t.c.accent}>
+                      Next: {next.name}
+                    </Txt>
+                  </Pressable>
+                ) : (
+                  <Txt variant="bodySmall" tone="tertiary">
+                    You're caught up: no newer chapter yet.
+                  </Txt>
+                )}
+              </View>
+            )
           }
         />
       )}
