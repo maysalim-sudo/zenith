@@ -10,7 +10,9 @@ export type SourceId =
   | 'niji'
   | 'arbxcomix'
   | 'yonaber'
-  | 'arabtaku';
+  | 'arabtaku'
+  | 'toongod'
+  | 'detectiveconan';
 
 /** A title as it appears in search results. */
 export interface TitleRef {

@@ -124,6 +124,17 @@ export function mangaPostId(html: string): string | null {
 
 /** The chapter's page images, in reading order. */
 export function parseChapterImages(html: string, base: string): string[] {
+  // Page-by-page chapters show one picture and keep the whole list in a script (Detective Conan AR).
+  const preloaded = /chapter_preloaded_images\s*=\s*(\[[\s\S]*?\])/.exec(html);
+  if (preloaded) {
+    try {
+      const list = (JSON.parse(preloaded[1]) as unknown[]).filter((u): u is string => typeof u === 'string');
+      const urls = list.map((u) => absolute(u, base)).filter((u): u is string => !!u);
+      if (urls.length) return [...new Set(urls)];
+    } catch {
+      // fall back to the page's own pictures
+    }
+  }
   const root = parse(html);
   return root
     .querySelectorAll('.reading-content img.wp-manga-chapter-img, .reading-content img')

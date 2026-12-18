@@ -33,12 +33,16 @@ export const SITES: Site[] = [
   { ...M, id: 'mangagg', short: 'GG', name: 'MangaGG', base: 'https://mangagg.com', lang: 'en' },
   { ...M, id: 'manhwatop', short: 'Top', name: 'ManhwaTop', base: 'https://manhwatop.com', lang: 'en' },
   { ...M, id: 'mangaread', short: 'Read', name: 'MangaRead', base: 'https://www.mangaread.org', lang: 'en', sortFix: { trending: 'views' } },
+  // Passes Cloudflare by itself on Salim's phone; the PC is refused (checked 2026-12-18).
+  { ...M, id: 'toongod', short: 'TG', name: 'ToonGod', base: 'https://www.toongod.org', lang: 'en', adult: true, imagesViaApp: true },
   // Arabic sites (from Mihon's public list, checked online 2026-12-18). Left out: Starz Manga (a copy
   // of Spark Manga), Hizo Manga (novels), Anyone Manga (unusual layout), ArHentai (hides its pages).
+  // Paradise BL (search returns nothing) and Area Manga (list built by scripts) need more work.
   { ...M, id: 'sparkmanga', short: 'Spark', name: 'Spark Manga', base: 'https://sparkmanga.net', lang: 'ar' },
   { ...M, id: 'niji', short: 'Niji', name: 'Niji Translations', base: 'https://niji-translations.com', lang: 'ar' },
   { ...M, id: 'arbxcomix', short: 'ArbX', name: 'ArbX Comix', base: 'https://arbxcomix.com', lang: 'ar', adult: true },
   { ...M, id: 'yonaber', short: 'Yona', name: 'Yonaber', base: 'https://yonaber.com', lang: 'ar', adult: true },
+  { ...M, id: 'detectiveconan', short: 'Conan', name: 'Detective Conan AR', base: 'https://manga.detectiveconanar.com', lang: 'ar', imagesViaApp: true },
   { ...T, id: 'arabtaku', short: 'Taku', name: 'Arabtaku', base: 'https://arabtaku.com', lang: 'ar', adult: true },
 ];
 
