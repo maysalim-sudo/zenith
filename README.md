@@ -46,7 +46,11 @@ and never miss a premiere — with or without an account.
 ## 🛠 Tech Stack
 
 > Everything Zenith lives in this repository: the apps in **`apps/`** (Tracker in `apps/tracker/`, Streaming in
-> `apps/streaming/`, the website in `apps/site/`), the code they share in **`packages/`**, and the API in **`server/`**.
+> `apps/streaming/`, Reader in `apps/reader/`, Music in `apps/music/`, the website in `apps/site/`), the code they
+> share in **`packages/`**, and the API in **`server/`**.
+>
+> **Licences:** `apps/music/` is a fork of [Melo](https://github.com/aarush-io/melo) and stays under GPL-3.0 (its own
+> `LICENSE`). None of its code is shared with the other apps.
 
 ### Frontend — `apps/tracker/`
 
@@ -212,7 +216,8 @@ zenith/
 │   │       ├── store/        # Zustand stores (settings, prefs)
 │   │       └── host.ts       # What the shared code needs from this app
 │   ├── streaming/            # Zenith Streaming: Expo app (Android)
-│   ├── reader/               # Zenith Reader: manga and manhwa from five sites (Android)
+│   ├── reader/               # Zenith Reader: manga and manhwa from English and Arabic sites (Android)
+│   ├── music/                # Zenith Music: Kotlin music player, a GPL-3.0 fork of Melo (Android)
 │   └── site/                 # Astro site; now a redirect to salimos.cc/zenith (Firebase Hosting)
 ├── packages/
 │   └── api/                  # @zenith/api: session, library, catalog, positions, shared types
