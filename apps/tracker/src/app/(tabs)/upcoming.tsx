@@ -44,7 +44,7 @@ export default function UpcomingScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={t.c.accent} colors={[t.c.accent]} />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.c.accent} colors={[t.c.accent]} />}
       >
         <View style={styles.frame}>
           <ScreenHeader title="Upcoming" subtitle="Don't miss out on these upcoming releases" />

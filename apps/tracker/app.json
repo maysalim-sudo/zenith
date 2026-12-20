@@ -38,6 +38,7 @@
     "plugins": [
       "expo-router",
       "./plugins/withReleaseSigning",
+      "./plugins/withRoomKeepRules",
       "./plugins/withStreamingQuery",
       "./plugins/withThemeIcons",
       [
@@ -61,7 +62,8 @@
         {
           "userTrackingPermission": "Allows Zenith to show ads that match your interests. Your watch history is never shared."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -114,14 +114,14 @@ export default function SearchScreen() {
                     </Text>
                   ) : null}
                 </View>
-              ) : null
+              ) : undefined
             }
             // About five rows ahead, so the next page is there before you reach the end.
             onEndReachedThreshold={1.5}
             onEndReached={loadMore}
-            ListFooterComponent={active.isFetchingNextPage ? <View style={{ alignItems: 'center', margin: t.space.lg }}><ZenithLoader size={32} /></View> : null}
+            ListFooterComponent={active.isFetchingNextPage ? <View style={{ alignItems: 'center', margin: t.space.lg }}><ZenithLoader size={32} /></View> : undefined}
             ListEmptyComponent={
-              searching ? <EmptyState icon="search" title={`Nothing for "${debounced}"`} body="Check the spelling or try the original title." /> : null
+              searching ? <EmptyState icon="search" title={`Nothing for "${debounced}"`} body="Check the spelling or try the original title." /> : undefined
             }
             renderItem={({ item }) => (
               <ResultRow

@@ -25,8 +25,8 @@ export default function AuthScreen() {
   const signIn = useSignIn();
   const signUp = useSignUp();
   const guestCount = useGuest((s) => Object.keys(s.items).length);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const emailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const pending = signIn.isPending || signUp.isPending;
   const error = (mode === 'signin' ? signIn.error : signUp.error) as Error | null;
@@ -136,7 +136,7 @@ function Field({
   hint,
   inputRef,
   ...props
-}: React.ComponentProps<typeof TextInput> & { label: string; hint?: string; inputRef?: RefObject<TextInput | null> }) {
+}: React.ComponentProps<typeof TextInput> & { label: string; hint?: string; inputRef?: RefObject<React.ComponentRef<typeof TextInput> | null> }) {
   const t = useTheme();
   const styles = useStyles();
   return (

@@ -126,7 +126,7 @@ export default function LibraryScreen() {
             columnWrapperStyle={{ gap: GAP }}
             ItemSeparatorComponent={() => <View style={{ height: t.space.lg }} />}
             keyboardDismissMode="on-drag"
-            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={t.c.accent} colors={[t.c.accent]} />}
+            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.c.accent} colors={[t.c.accent]} />}
             renderItem={({ item }) => (
               <PosterCard
                 tmdbId={item.tmdbId}
@@ -142,7 +142,7 @@ export default function LibraryScreen() {
                 }
               />
             )}
-            ListFooterComponent={items.length > 0 ? <AdSlot style={{ marginTop: t.space.xxl }} /> : null}
+            ListFooterComponent={items.length > 0 ? <AdSlot style={{ marginTop: t.space.xxl }} /> : undefined}
             ListEmptyComponent={
               data?.length ? (
                 <EmptyState icon="funnel-outline" title="No matches" body="Try another filter or search." />

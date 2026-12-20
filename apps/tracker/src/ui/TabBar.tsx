@@ -1,4 +1,4 @@
-import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
+import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,7 @@ export function useContentBottomInset(): number {
  * The floating glass tab bar: at most 440 wide, centred, with the liquid
  * selection pill in the accent under the current tab.
  */
-export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screenW } = useWindowDimensions();
@@ -47,10 +47,10 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={label}
                 onPress={() => {
-                  const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                  if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+                  const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                  if (!focused && !event.defaultPrevented) navigateToTab(route.key);
                 }}
-                onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+                onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               >
                 {options.tabBarIcon?.({ focused, color, size: t.size.icon.lg - 2 })}
                 <Txt variant="badge" color={color} numberOfLines={1}>

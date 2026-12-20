@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
@@ -31,16 +31,17 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
     }
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pan = Gesture.Pan()
-    .runOnJS(true)
-    .activeOffsetY([-8, 8])
-    .onUpdate((e) => {
+  const pan = usePanGesture({
+    runOnJS: true,
+    activeOffsetY: [-8, 8],
+    onUpdate: (e) => {
       y.value = Math.max(0, e.translationY);
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
       if (e.translationY > 72 || e.velocityY > 800) onClose();
       else y.value = withSpring(0, t.motion.sheet);
-    });
+    },
+  });
 
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const backdrop = useAnimatedStyle(() => ({ opacity: fade.value }));

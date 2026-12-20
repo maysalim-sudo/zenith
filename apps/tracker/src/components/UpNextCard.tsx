@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   css,
   Extrapolation,
@@ -102,27 +102,24 @@ function UpNextCardBase({ entry, onWatch }: Props) {
     if (mounted.current) setFeedback(null);
   };
 
-  const pan = useMemo(
-    () =>
-      Gesture.Pan()
-        .enabled(canWatch && !busy)
-        .activeOffsetX(12) // rightward intent only…
-        .failOffsetY([-12, 12]) // …and let vertical scrolling win
-        .onStart(() => {
-          start.set(x.get());
-        })
-        .onUpdate((e) => {
-          const raw = Math.max(0, start.get() + e.translationX);
-          x.set(raw <= MAX_DRAG ? raw : MAX_DRAG + rubberband(raw - MAX_DRAG, MAX_DRAG));
-        })
-        .onEnd((e) => {
-          const projected = x.get() + project(e.velocityX);
-          if (projected > COMMIT_DISTANCE && x.get() > 24) scheduleOnRN(commit);
-          x.set(withSpring(0, { ...springBack, velocity: e.velocityX }));
-        }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canWatch, busy, entry]
-  );
+  // The callbacks are worklets on the UI thread, as before; commit hops back with scheduleOnRN.
+  const pan = usePanGesture({
+    enabled: canWatch && !busy,
+    activeOffsetX: 12, // rightward intent only…
+    failOffsetY: [-12, 12], // …and let vertical scrolling win
+    onActivate: () => {
+      start.set(x.get());
+    },
+    onUpdate: (e) => {
+      const raw = Math.max(0, start.get() + e.translationX);
+      x.set(raw <= MAX_DRAG ? raw : MAX_DRAG + rubberband(raw - MAX_DRAG, MAX_DRAG));
+    },
+    onDeactivate: (e) => {
+      const projected = x.get() + project(e.velocityX);
+      if (projected > COMMIT_DISTANCE && x.get() > 24) scheduleOnRN(commit);
+      x.set(withSpring(0, { ...springBack, velocity: e.velocityX }));
+    },
+  });
 
   // Haptic exactly when the swipe crosses the commit point — the "detent".
   useAnimatedReaction(
