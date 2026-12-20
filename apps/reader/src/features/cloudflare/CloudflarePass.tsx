@@ -12,10 +12,10 @@ import { finishPass, usePassRequest } from './passStore';
 // site's own page appears, the pass (a cookie Android shares with the app's
 // requests) is kept and the app goes back to reading the site itself.
 
-const CHECK_TITLE = /just a moment|attention required|checking your browser|un instant|один момент/i;
+export const CHECK_TITLE = /just a moment|attention required|checking your browser|un instant|один момент/i;
 
 // Reports the page title every second; the app decides when the check is over.
-const WATCH = `(function(){function s(){window.ReactNativeWebView.postMessage(JSON.stringify({title:document.title||''}))}s();setInterval(s,1000)})();true;`;
+export const WATCH = `(function(){function s(){window.ReactNativeWebView.postMessage(JSON.stringify({title:document.title||''}))}s();setInterval(s,1000)})();true;`;
 
 export function CloudflarePass() {
   const t = useTheme();

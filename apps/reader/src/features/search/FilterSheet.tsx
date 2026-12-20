@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { getGenres } from '@/sources';
 import { DEFAULT_QUERY, filterGenreNames, SORTS, STATUSES, TYPES, type Query } from '@/sources/filters';
-import { SITES } from '@/sources/sites';
+import { siteOf } from '@/sources/sites';
+import type { SourceId } from '@/sources/types';
 import { useSettings } from '@/store/settings';
 import { Button, Chip, Segmented, Sheet, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
@@ -11,7 +12,7 @@ import { useTheme } from '@/ui/theme';
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 /** Sort, type, status, genres and which sites to ask. Changes apply with "Show results". */
-export function FilterSheet({ visible, value, onClose, onApply }: { visible: boolean; value: Query; onClose: () => void; onApply: (q: Query) => void }) {
+export function FilterSheet({ visible, value, mine, onClose, onApply }: { visible: boolean; value: Query; mine: SourceId[]; onClose: () => void; onApply: (q: Query) => void }) {
   const t = useTheme();
   const { height } = useWindowDimensions();
   const { adultTitles } = useSettings();
@@ -22,7 +23,7 @@ export function FilterSheet({ visible, value, onClose, onApply }: { visible: boo
 
   // Genres come from the sites themselves; one that can't be reached just adds none.
   const lists = useQueries({
-    queries: SITES.map((s) => ({ queryKey: ['genres', s.id], staleTime: Infinity, enabled: visible, retry: 0, queryFn: () => getGenres(s.id) })),
+    queries: mine.map((id) => ({ queryKey: ['genres', id], staleTime: Infinity, enabled: visible, retry: 0, queryFn: () => getGenres(id) })),
   });
   const perSite = lists.map((l) => l.data?.map((g) => g.name) ?? []);
   const genres = useMemo(() => filterGenreNames(perSite, adultTitles), [perSite.map((l) => l.join('|')).join('/'), adultTitles]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -55,9 +56,9 @@ export function FilterSheet({ visible, value, onClose, onApply }: { visible: boo
           )
         )}
         {section(
-          'Sites',
+          'Sites · switch more on in Settings → Sources',
           chips(
-            SITES.map((s) => (
+            mine.map(siteOf).map((s) => (
               <Chip
                 key={s.id}
                 label={s.name}
@@ -70,7 +71,7 @@ export function FilterSheet({ visible, value, onClose, onApply }: { visible: boo
         )}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md }}>
-        <Button label="Reset" onPress={() => setDraft({ ...DEFAULT_QUERY, text: draft.text })} />
+        <Button label="Reset" onPress={() => setDraft({ ...DEFAULT_QUERY, text: draft.text, sites: mine })} />
         <Button variant="primary" label="Show results" onPress={() => onApply(draft)} style={{ flex: 1 }} />
       </View>
     </Sheet>

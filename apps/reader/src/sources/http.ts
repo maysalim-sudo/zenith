@@ -32,7 +32,7 @@ export function isChallenge(status: number, mitigated: string | null, body: stri
 export async function fetchText(
   site: SourceId,
   url: string,
-  opts: { method?: 'GET' | 'POST'; referer?: string; signal?: AbortSignal } = {}
+  opts: { method?: 'GET' | 'POST'; referer?: string; signal?: AbortSignal; body?: string } = {}
 ): Promise<string> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
@@ -45,7 +45,9 @@ export async function fetchText(
         Accept: 'text/html,application/xhtml+xml,*/*',
         ...(opts.referer ? { Referer: opts.referer } : {}),
         ...(opts.method === 'POST' ? { 'X-Requested-With': 'XMLHttpRequest' } : {}),
+        ...(opts.body ? { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' } : {}),
       },
+      body: opts.body,
       signal: timeout.signal,
     });
     const body = await res.text();

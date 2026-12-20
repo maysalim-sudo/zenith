@@ -28,5 +28,6 @@ export function isAdult(genres: string[], source: SourceId): boolean {
 /** Blocked titles never show; adult ones only with the switch on. */
 export function canShow(t: { genres: string[]; source: SourceId }, adultOn: boolean): boolean {
   if (isBlocked(t.genres)) return false;
-  return adultOn || !isAdult(t.genres, t.source);
+  if (adultOn) return true;
+  return !siteOf(t.source).adult && !isAdult(t.genres, t.source);
 }
