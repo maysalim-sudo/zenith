@@ -9,6 +9,8 @@ import { relativeDay } from '@zenith/api/lib/format';
 import { GROUPS, filterSettings, type SettingId } from '@/lib/settingsIndex';
 import { UP_NEXT_SORTS, usePrefs } from '@/store/prefs';
 import { useSession } from '@zenith/api/store/session';
+import { SITES } from '@/read/sources/sites';
+import { setReadingSettings, useReadingSettings } from '@/read/store/settings';
 import { setSettings, useSettings } from '@/store/settings';
 import { Button, Dialog, EmptyState, Group, Menu, Row, SearchField, Segmented, StackRow, Switch, Txt, Icon } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
@@ -29,6 +31,8 @@ export default function SettingsScreen() {
   const setUpNextSort = usePrefs((p) => p.setUpNextSort);
   const [query, setQuery] = useState('');
   const [askSignOut, setAskSignOut] = useState(false);
+  const reading = useReadingSettings();
+  const [askAdult, setAskAdult] = useState(false);
   const [streaming, setStreaming] = useState(false);
   useEffect(() => {
     Linking.canOpenURL(STREAMING).then(setStreaming, () => setStreaming(false));
@@ -137,6 +141,51 @@ export default function SettingsScreen() {
         />
       </StackRow>
     ),
+    mangaMode: (
+      <StackRow key="mangaMode" title="How chapters read" subtitle="One long strip suits manhwa; page by page suits manga.">
+        <Segmented
+          label="How chapters read"
+          value={reading.mangaMode}
+          onChange={(mangaMode) => setReadingSettings({ mangaMode })}
+          options={[
+            { value: 'strip', label: 'Strip' },
+            { value: 'pages', label: 'Page by page' },
+          ]}
+        />
+      </StackRow>
+    ),
+    pagesDirection: (
+      <StackRow key="pagesDirection" title="Page by page goes">
+        <Segmented
+          label="Page by page goes"
+          value={reading.pagesDirection}
+          onChange={(pagesDirection) => setReadingSettings({ pagesDirection })}
+          options={[
+            { value: 'rtl', label: 'Right to left' },
+            { value: 'ltr', label: 'Left to right' },
+          ]}
+        />
+      </StackRow>
+    ),
+    adultTitles: (
+      <Row
+        key="adultTitles"
+        title="Adult titles"
+        subtitle="Shows manga marked 18+, like ecchi and smut. Only on this phone. Lolicon and shotacon are never shown."
+        right={<Switch label="Adult titles" value={reading.adultTitles} onValueChange={(on) => (on ? setAskAdult(true) : setReadingSettings({ adultTitles: false }))} />}
+      />
+    ),
+    sources: (
+      <Row
+        key="sources"
+        icon="globe-outline"
+        title="Sources"
+        subtitle="Which manga sites Search asks, in English and Arabic"
+        value={`${reading.sources.length} of ${SITES.length} on`}
+        chevron
+        onPress={() => router.push('/manga/sources')}
+      />
+    ),
     account: user ? (
       <Row key="account" icon="person-circle-outline" title={user.username} subtitle={user.email} />
     ) : (
@@ -195,6 +244,17 @@ export default function SettingsScreen() {
         </Txt>
       </ScrollView>
 
+      <Dialog
+        visible={askAdult}
+        title="Show adult titles?"
+        body="Manga marked 18+ will show in Read on this phone. Only turn this on if you're 18 or older."
+        yes="Show them"
+        no="Cancel"
+        onAnswer={(yes) => {
+          setAskAdult(false);
+          if (yes) setReadingSettings({ adultTitles: true });
+        }}
+      />
       <Dialog
         visible={askSignOut}
         title="Sign out?"

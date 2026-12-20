@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SETTINGS_INDEX, filterSettings } from '../src/lib/settingsIndex.ts';
+import { GROUPS, SETTINGS_INDEX, filterSettings } from '../src/lib/settingsIndex.ts';
 
 test('an empty search shows everything', () => {
   assert.equal(filterSettings('').length, SETTINGS_INDEX.length);
@@ -25,4 +25,18 @@ test('specials are findable by "season 0"', () => {
 
 test('nothing matches gives nothing', () => {
   assert.deepEqual(filterSettings('zzz'), []);
+});
+
+test('Reading has Reader\'s settings, after Library', () => {
+  const reading = SETTINGS_INDEX.filter((e) => e.group === 'Reading').map((e) => e.id);
+  assert.deepEqual(reading, ['mangaMode', 'pagesDirection', 'adultTitles', 'sources']);
+  assert.equal(GROUPS.indexOf('Reading'), GROUPS.indexOf('Library') + 1);
+});
+
+test('reading settings are findable by the words people use', () => {
+  assert.ok(filterSettings('manhwa').some((e) => e.id === 'mangaMode'));
+  assert.ok(filterSettings('right to left').some((e) => e.id === 'pagesDirection'));
+  assert.ok(filterSettings('18').some((e) => e.id === 'adultTitles'));
+  assert.ok(filterSettings('sites').some((e) => e.id === 'sources'));
+  assert.ok(filterSettings('arabic').some((e) => e.id === 'sources'));
 });

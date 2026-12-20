@@ -1,7 +1,7 @@
 // Every row on the settings page, so search can find it by its name or by
 // words people use for it. Pure, so tests run it.
 
-export type SettingGroup = 'Look' | 'Up Next' | 'Library' | 'Account' | 'Privacy';
+export type SettingGroup = 'Look' | 'Up Next' | 'Library' | 'Reading' | 'Account' | 'Privacy';
 export type SettingId =
   | 'theme'
   | 'glass'
@@ -11,6 +11,10 @@ export type SettingId =
   | 'upNextSort'
   | 'specials'
   | 'librarySort'
+  | 'mangaMode'
+  | 'pagesDirection'
+  | 'adultTitles'
+  | 'sources'
   | 'account'
   | 'trakt'
   | 'streaming'
@@ -24,7 +28,7 @@ export interface SettingEntry {
   keywords: string[];
 }
 
-export const GROUPS: SettingGroup[] = ['Look', 'Up Next', 'Library', 'Account', 'Privacy'];
+export const GROUPS: SettingGroup[] = ['Look', 'Up Next', 'Library', 'Reading', 'Account', 'Privacy'];
 
 export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'theme', group: 'Look', title: 'Theme', keywords: ['colour', 'color', 'icon', 'zenith', 'ink', 'moss', 'sakura', 'lamplight', 'slate', 'appearance', 'look'] },
@@ -35,6 +39,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'upNextSort', group: 'Up Next', title: 'Sort Up Next', keywords: ['order', 'sort', 'recent', 'alphabetical', 'episodes left'] },
   { id: 'specials', group: 'Up Next', title: 'Include specials', keywords: ['season 0', 'extras', 'specials', 'progress'] },
   { id: 'librarySort', group: 'Library', title: 'Sort Library', keywords: ['order', 'sort', 'alphabetical', 'recent'] },
+  { id: 'mangaMode', group: 'Reading', title: 'How chapters read', keywords: ['manga', 'manhwa', 'strip', 'scroll', 'page by page', 'reader', 'mode'] },
+  { id: 'pagesDirection', group: 'Reading', title: 'Page by page goes', keywords: ['direction', 'right to left', 'left to right', 'rtl', 'ltr', 'manga'] },
+  { id: 'adultTitles', group: 'Reading', title: 'Adult titles', keywords: ['18', '18+', 'adult', 'ecchi', 'smut', 'nsfw', 'mature'] },
+  { id: 'sources', group: 'Reading', title: 'Sources', keywords: ['sites', 'sources', 'arabic', 'english', 'manga sites', 'cloudflare'] },
   { id: 'account', group: 'Account', title: 'Your account', keywords: ['profile', 'email', 'name', 'user', 'sign in', 'create account'] },
   { id: 'trakt', group: 'Account', title: 'Trakt', keywords: ['trakt', 'sync', 'history', 'import'] },
   { id: 'streaming', group: 'Account', title: 'Open Zenith Streaming', keywords: ['streaming', 'watch', 'app'] },

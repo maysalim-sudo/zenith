@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 // Screens take every colour, size, weight, corner and duration from the
 // theme (src/ui/theme). This lists any that slipped in raw.
 const root = join(import.meta.dirname, '..', 'src');
-const SCAN = ['app', 'components', 'features'];
+const SCAN = ['app', 'components', 'features', 'read'];
 // Every screen and component takes its look from src/ui/theme.
 const SKIP: string[] = [];
 

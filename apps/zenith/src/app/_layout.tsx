@@ -17,12 +17,16 @@ import { CACHE_MAX_AGE, queryClient } from '@zenith/api/data/library';
 import '@zenith/api/lib/network'; // connects React Query to the device's online/offline state
 import { useSession } from '@zenith/api/store/session';
 import { useSettingsLoaded } from '@/store/settings';
+import { CloudflarePass } from '@/read/features/cloudflare/CloudflarePass';
+import { HiddenPass } from '@/read/features/cloudflare/HiddenPass';
 import { UndoBar } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 import { startIconSync } from '@/ui/theme/iconSync';
+import { startMangaSync } from '@/read/store/sync';
 
 SplashScreen.preventAutoHideAsync();
 startIconSync();
+startMangaSync();
 
 // The last data each screen loaded is saved on the device, so a bad or missing
 // connection still opens straight into your shows instead of a spinner.
@@ -32,9 +36,10 @@ const persistOptions = {
   maxAge: CACHE_MAX_AGE,
   buster: 'v3', // bump when cached shapes change (v3: catalog lists became pages)
   dehydrateOptions: {
-    // Search results are throwaway; everything else that loaded fine is kept.
+    // Search results are throwaway, and so are the manga sites' pages (Read): everything else
+    // that loaded fine is kept.
     shouldDehydrateQuery: (q: { state: { status: string }; queryKey: readonly unknown[] }) =>
-      q.state.status === 'success' && q.queryKey[0] !== 'search',
+      q.state.status === 'success' && q.queryKey[0] !== 'search' && q.queryKey[0] !== 'read',
   },
 };
 
@@ -96,7 +101,15 @@ export default function RootLayout() {
               <Stack.Screen name="episode/[id]/[season]/[episode]" options={SHEET} />
               <Stack.Screen name="sort" options={SHEET} />
               <Stack.Screen name="trakt" options={SHEET} />
+              <Stack.Screen name="manga/search" />
+              <Stack.Screen name="manga/sources" />
+              <Stack.Screen name="manga/title/[source]/[url]" />
+              <Stack.Screen name="manga/browse/[source]" />
+              <Stack.Screen name="manga/chapter/[source]/[chapter]" options={{ animation: 'fade' }} />
             </Stack>
+            {/* Read: the Cloudflare check some manga sites show, passed in the background or in view. */}
+            <HiddenPass />
+            <CloudflarePass />
             {/* Sits above the tab bar and the + button. */}
             <UndoBar bottomOffset={132} />
             <OfflineBanner />
