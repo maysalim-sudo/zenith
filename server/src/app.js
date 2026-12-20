@@ -69,6 +69,7 @@ app.use('/api/library', requireAuth, db, library);
 app.use('/api/watchlist', requireAuth, db, library); // v1 path
 app.use('/api/calendar', requireAuth, db, require('./routes/calendar'));
 app.use('/api/positions', requireAuth, db, require('./routes/positions'));
+app.use('/api/manga', requireAuth, db, require('./routes/manga'));
 app.use('/api/trakt', requireAuth, db, require('./routes/trakt'));
 
 app.use(notFoundHandler);

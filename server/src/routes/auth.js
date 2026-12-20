@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Show = require('../models/Show');
 const History = require('../models/History');
 const Position = require('../models/Position');
+const { deleteManga } = require('../services/manga');
 const { requireAuth, signToken } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { badRequest, conflict, unauthorized, notFound } = require('../lib/errors');
@@ -138,6 +139,7 @@ router.delete(
     await Show.deleteMany({ userId: user._id });
     await History.deleteMany({ userId: user._id });
     await Position.deleteMany({ userId: user._id });
+    await deleteManga(user._id);
     await user.deleteOne();
     res.json({ message: 'Account deleted' });
   }
