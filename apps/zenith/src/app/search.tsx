@@ -11,6 +11,7 @@ import { openTitle } from '@/components/PosterCard';
 import { PressableScale } from '@/components/PressableScale';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { Text } from '@/components/Text';
+import { MangaResults } from '@/home/MangaResults';
 import { ZenithLoader } from '@/components/ZenithLoader';
 import { type ListName, useCatalogList, useForYou, useSearch } from '@zenith/api/data/catalog';
 import { useLibrary, useLibraryActions } from '@zenith/api/data/library';
@@ -76,7 +77,7 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
       <View style={styles.frame}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <SearchField value={query} onChangeText={setQuery} placeholder="Search shows, anime, movies…" autoFocus={!asTab} />
+            <SearchField value={query} onChangeText={setQuery} placeholder="Search shows, movies, manga…" autoFocus={!asTab} />
           </View>
           {!asTab && (
             <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
@@ -106,7 +107,9 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
             ListHeaderComponent={
-              !searching ? (
+              searching ? (
+                chip === 'best' || chip === 'trending' ? <MangaResults text={debounced} /> : undefined
+              ) : !searching ? (
                 <View style={{ marginBottom: t.space.md, gap: 4 }}>
                   <Text variant="heading" tone="muted">
                     {showingPicks ? 'Picked for you' : chip === 'tv' ? 'Trending shows' : chip === 'movie' ? 'Trending movies' : 'Trending now'}

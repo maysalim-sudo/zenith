@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,8 +31,10 @@ export default function SearchScreen() {
   const t = useTheme();
   const bottom = useSafeAreaInsets().bottom + t.space.xxl;
   const { width } = useWindowDimensions();
-  const [text, setText] = useState('');
-  const [query, setQuery] = useState<Query>(DEFAULT_QUERY);
+  // Search's "See all" opens this with its words.
+  const initial = String(useLocalSearchParams<{ q?: string }>().q ?? '').trim();
+  const [text, setText] = useState(initial);
+  const [query, setQuery] = useState<Query>({ ...DEFAULT_QUERY, text: initial });
   const [cards, setCards] = useState<Card[]>([]);
   const [sites, setSites] = useState<Partial<Record<SourceId, SiteState>>>({});
   const [filtersOpen, setFiltersOpen] = useState(false);

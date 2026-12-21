@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,4 +47,14 @@ test('Zenith can see its sibling apps (Android 11+ needs them declared)', () => 
   const plugin = read('plugins/withSiblingApps.js');
   for (const scheme of ['zenithstreaming', 'zenithreader']) assert.ok(plugin.includes(`'${scheme}'`), scheme);
   assert.ok(read('app.json').includes('./plugins/withSiblingApps'));
+});
+
+test('Zenith can see Zenith Music by its app id (it has no link of its own)', () => {
+  const withSiblingApps = require('../plugins/withSiblingApps.js');
+  const manifest = { manifest: {} as Record<string, any> };
+  const out = withSiblingApps.addQueries(manifest);
+  const packages = out.manifest.queries[0].package.map((p: { $: Record<string, string> }) => p.$['android:name']);
+  assert.deepEqual(packages, ['app.zenith.music']);
+  // Running it twice doesn't add it twice.
+  assert.equal(withSiblingApps.addQueries(out).manifest.queries[0].package.length, 1);
 });

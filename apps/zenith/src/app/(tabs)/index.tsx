@@ -15,6 +15,7 @@ import { Segmented } from '@/components/Segmented';
 import { ErrorState, Skeleton, SlowHint } from '@/components/States';
 import { Text } from '@/components/Text';
 import { UpNextCard } from '@/components/UpNextCard';
+import { HomeRows } from '@/home/HomeRows';
 import { useLibrary, useLibraryActions, useUpNext, useWatchNext } from '@zenith/api/data/library';
 import type { LibraryItem, UpNextEntry } from '@zenith/api/lib/types';
 import { usePrefs, type UpNextKind, type UpNextSort } from '@/store/prefs';
@@ -113,6 +114,7 @@ function ShowsList({ guest }: { guest: boolean }) {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.c.accent} colors={[t.c.accent]} />}
     >
       {guest && <GuestBanner />}
+      <HomeRows />
       {watching.length === 0 && waiting.length === 0 ? (
         <GlowEmpty
           message={'Nothing to binge yet.\nTap + to find your next obsession.'}
@@ -192,6 +194,7 @@ function MoviesList() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <HomeRows />
       {movies.length === 0 ? (
         <GlowEmpty
           message={'No movies lined up.\nTap + to find something for movie night.'}
