@@ -17,6 +17,7 @@ serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "cookies", "gzip", "brotli", "deflate"] }
 base64 = "0.22"
 url = "2"
+percent-encoding = "2"
 tokio = { version = "1", features = ["time", "sync"] }
 
 # Linux: the player's frames need their cookies (src/player.rs, open_frames).

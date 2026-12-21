@@ -4,6 +4,7 @@ mod net;
 mod pass;
 mod player;
 mod sites;
+mod stream;
 mod vlc;
 
 use net::{HttpRequest, HttpResponse, Net};
@@ -124,6 +125,14 @@ pub fn run() {
         })
         .manage(PlayerToken::new())
         .manage(Net::new())
+        .manage(stream::StreamClient::new())
+        // Zenith's own player asks for a found stream's pieces here (src/stream.rs).
+        .register_asynchronous_uri_scheme_protocol("zstream", |ctx, request, responder| {
+            let client = ctx.app_handle().state::<stream::StreamClient>().0.clone();
+            tauri::async_runtime::spawn(async move {
+                responder.respond(stream::handle(client, request).await);
+            });
+        })
         .manage(Sites::default())
         .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer, player_token, vlc_available, open_in_vlc])
         .run(tauri::generate_context!())

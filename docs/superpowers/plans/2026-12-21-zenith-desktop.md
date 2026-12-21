@@ -15,6 +15,7 @@
 - The live server allows no browser origins (`CORS_ORIGINS` is empty), so a plain web page can't use it. The desktop app doesn't need that changed: its requests go through Rust. (A public web version later would need Salim to set `CORS_ORIGINS`.)
 - On the phone the Cloudflare pass and the app share cookies (Android's cookie manager); on the desktop they don't. Copying the pass cookie into Rust's requests (same User-Agent) is **not enough**: Cloudflare still answers Rust's own connection with a check (403 "Just a moment"), as it also judges how the connection is made. So a site behind Cloudflare keeps its pass window open (hidden) and its requests run inside it (`sites.rs`, answers back through the `site_answer` command, the only one those windows may call). A browser-like Rust client (BoringSSL) would need clang, here and on Windows; not chosen.
 - A pass counts when Cloudflare's cookie appears **or** the site answers a request run in its window (MangaGG never sets the cookie).
+- Linux (WebKitGTK) loads the servers' streams but won't start a video inside their frame. frame.js reports the stream it finds; on Linux Zenith plays it in its own video (hls.js) over the frame, its pieces through Rust's `zstream:` proxy with the server's Referer (`src-tauri/src/stream.rs`). The screen's controls work unchanged. If that fails, "Play in VLC" appears.
 - Checked in the desktop window: Search (live server), Read search with ManhwaTop and MangaGG passing in the background, Ravenscans' visible check window, a chapter's pages.
 
 ## Decisions
