@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What Zenith's own page may call.",
+  "windows": ["main"],
+  "permissions": ["core:default", "allow-http-request", "allow-pass-site"]
+}

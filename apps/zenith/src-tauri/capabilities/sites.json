@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sites",
+  "description": "A manga site's own window (after its Cloudflare check) hands back the answers to the requests Zenith runs in it, and nothing else.",
+  "windows": ["pass-*"],
+  "local": false,
+  "remote": { "urls": ["https://*"] },
+  "permissions": ["allow-site-answer"]
+}

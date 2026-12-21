@@ -18,4 +18,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// The desktop app's Rust build (src-tauri/target) and the web export aren't app code.
+const notApp = [/src-tauri\/target\/.*/, /dist-web\/.*/];
+const existing = config.resolver.blockList;
+config.resolver.blockList = [...(Array.isArray(existing) ? existing : existing ? [existing] : []), ...notApp];
+
 module.exports = config;

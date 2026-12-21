@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { TabBar, useContentBottomInset } from '@/ui/TabBar';
+import { SIDEBAR_W, TabBar, useContentBottomInset, useSidebar } from '@/ui/TabBar';
 import { useTheme } from '@/ui/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -22,6 +22,8 @@ export default function TabsLayout() {
   const { c, space } = useTheme();
   // Tab screens end just above the floating bar, so nothing hides under it.
   const bottom = useContentBottomInset() - space.lg;
+  // Wide windows (the desktop app): the tabs are a sidebar, and screens sit beside it.
+  const sidebar = useSidebar();
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
@@ -29,7 +31,7 @@ export default function TabsLayout() {
         headerShown: false,
         // Tabs are peers: switching is instant, never a slide.
         animation: 'none',
-        sceneStyle: { backgroundColor: c.page, paddingBottom: bottom },
+        sceneStyle: { backgroundColor: c.page, paddingBottom: sidebar ? 0 : bottom, paddingLeft: sidebar ? SIDEBAR_W : 0 },
       }}
     >
       {TABS.map((t) => (

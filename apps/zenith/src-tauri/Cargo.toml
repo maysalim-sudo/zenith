@@ -1,0 +1,20 @@
+[package]
+name = "zenith-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "zenith_desktop"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "cookies", "gzip", "brotli", "deflate"] }
+base64 = "0.22"
+url = "2"
+tokio = { version = "1", features = ["time", "sync"] }

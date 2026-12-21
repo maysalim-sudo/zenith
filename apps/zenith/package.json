@@ -11,6 +11,7 @@
     "@tanstack/query-async-storage-persister": "^5.104.0",
     "@tanstack/react-query": "^5.104.0",
     "@tanstack/react-query-persist-client": "^5.104.0",
+    "@tauri-apps/api": "^2.13.0",
     "@zenith/api": "file:../../packages/api",
     "expo": "~58.1.0",
     "expo-blur": "~58.0.6",
@@ -45,6 +46,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/react": "~19.3.0",
     "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
@@ -58,7 +60,9 @@
     "lint": "expo lint",
     "test": "npm run frame --silent && node --test tests/*.test.ts",
     "postinstall": "patch-package && node scripts/frame.mjs",
-    "frame": "node scripts/frame.mjs"
+    "frame": "node scripts/frame.mjs",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "private": true
 }

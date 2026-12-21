@@ -1,3 +1,5 @@
+// First: in the desktop app, web requests go through Rust (no-op on the phone).
+import '@/lib/desktopFetch';
 import { Doto_800ExtraBold } from '@expo-google-fonts/doto';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import AsyncStorage from '@react-native-async-storage/async-storage';
