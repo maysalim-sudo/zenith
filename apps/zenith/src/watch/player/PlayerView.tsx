@@ -1,14 +1,14 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { WebViewMessageEvent } from 'react-native-webview';
 import type { WebViewRef } from '@/watch/player/bridge';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { SERVERS as PROVIDERS, embedUrl } from './servers';
 import { isWrongVideo } from './wrongVideo';
 import { formatTimestamp } from '@/watch/lib/time';
-import { js, makeToken, shimFor, wrapperFor, WRAPPER_BASE_URL } from './bridge';
+import { js, makeToken } from './bridge';
+import { PlayerSurface } from './PlayerSurface';
 import SeekBar from './SeekBar';
 import PlayerPanel, { type PanelTab } from './PlayerPanel';
 import GestureLayer from './GestureLayer';
@@ -16,7 +16,6 @@ import { fillScale } from './gestures';
 import { resetBrightness } from './device';
 import { setPlayerSettings, usePlayerSettings } from './playerSettings';
 import type { PlayableMedia, PlayerCommand, PlayerHandle, PlayerState } from './types';
-import { isAllowedPlayerNavigation } from './navigation';
 import { checkAppMessage } from './protocol';
 import { chrome } from './chrome';
 import { pickSubtitle } from './subtitlePick';
@@ -94,7 +93,6 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const playing = state?.playing ?? false;
   // The page is built once; later titles, episodes and servers load into it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => wrapperFor(token, url, !!autoplay), [token]);
   const ready = state !== null;
 
   // The screen stays on while the stream plays, not while it's paused.
@@ -292,33 +290,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         style={[StyleSheet.absoluteFill, fullscreen && fill && { transform: [{ scale: fillScale(box.width, box.height) }] }]}
         onTouchStart={onTouchBeforeReady}
       >
-        <WebView
-          ref={web as never}
-          source={{ html, baseUrl: WRAPPER_BASE_URL }}
-          originWhitelist={['*']}
-          injectedJavaScriptBeforeContentLoaded={shimFor(token, Platform.OS)}
-          injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
-          injectedJavaScriptForMainFrameOnly={false}
-          onMessage={onMessage}
-          javaScriptEnabled
-          domStorageEnabled
-          allowsInlineMediaPlayback
-          allowsFullscreenVideo={false}
-          mediaPlaybackRequiresUserAction={false}
-          allowsAirPlayForMediaPlayback
-          setSupportMultipleWindows={false}
-          javaScriptCanOpenWindowsAutomatically={false}
-          mixedContentMode="always"
-          thirdPartyCookiesEnabled
-          onShouldStartLoadWithRequest={(req: ShouldStartLoadRequest) => isAllowedPlayerNavigation(req.url, req.isTopFrame ?? true, req.navigationType)}
-          onFileDownload={() => {}}
-          style={styles.web}
-          containerStyle={styles.web}
-          bounces={false}
-          scrollEnabled={false}
-          overScrollMode="never"
-          webviewDebuggingEnabled={__DEV__}
-        />
+        <PlayerSurface webRef={web} token={token} initialUrl={url} autoplay={!!autoplay} onMessage={onMessage} />
       </View>
 
       {overlay}
@@ -551,7 +523,6 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
   root: { width: '100%', aspectRatio: 16 / 9, backgroundColor: chrome.black, overflow: 'hidden' },
   fullscreen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, aspectRatio: undefined, zIndex: 100 },
-  web: { flex: 1, backgroundColor: chrome.black },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   preTop: { position: 'absolute', top: t.space.sm, left: t.space.sm, right: t.space.sm, flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
   controls: { backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'space-between', padding: t.space.md },

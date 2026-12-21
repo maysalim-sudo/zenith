@@ -2,10 +2,19 @@
 
 mod net;
 mod pass;
+mod player;
 mod sites;
 
 use net::{HttpRequest, HttpResponse, Net};
+use player::PlayerToken;
 use sites::{SiteAnswer, Sites};
+use tauri::{
+    webview::{NewWindowResponse, PageLoadEvent},
+    Manager, Url, WebviewUrl, WebviewWindowBuilder,
+};
+
+/// Zenith's own start page, where the main window goes back to if a server page sends it away.
+struct HomeUrl(Url);
 use tauri::{AppHandle, State};
 
 /// Every web request of the page: through the site's own window when it's behind a passed
@@ -30,9 +39,38 @@ async fn pass_site(app: AppHandle, req: pass::PassRequest) -> Result<bool, Strin
     pass::pass_site(app, req).await
 }
 
+/// The token the page's player and frame.js share (src/watch/player/PlayerSurface.web.tsx).
+#[tauri::command]
+fn player_token(token: State<'_, PlayerToken>) -> String {
+    token.0.clone()
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            let frame_script = tauri::Manager::state::<PlayerToken>(app).frame_script();
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .title("Zenith")
+                .inner_size(1280.0, 800.0)
+                .min_inner_size(420.0, 600.0)
+                .background_color(tauri::window::Color(7, 9, 10, 255))
+                .initialization_script_for_all_frames(frame_script)
+                .on_new_window(|_, _| NewWindowResponse::Deny)
+                // A server page that sends Zenith's own page elsewhere: straight back. (Done on page
+                // load, which is only the main page; a navigation guard would also stop the
+                // player's frame from loading its server, as it sees frames too on Linux.)
+                .on_page_load(|webview, payload| {
+                    if payload.event() == PageLoadEvent::Started && !player::is_own_page(payload.url()) {
+                        if let Some(home) = webview.app_handle().try_state::<HomeUrl>() {
+                            let _ = webview.navigate(home.0.clone());
+                        }
+                    }
+                })
+                .build()?;
+            let home = tauri::Manager::get_webview_window(app, "main").map(|w| w.url()).transpose()?;
+            if let Some(home) = home {
+                tauri::Manager::manage(app, HomeUrl(home));
+            }
             // Development only: ZENITH_DEV_PATH=/find opens the window on that page (for checks).
             #[cfg(debug_assertions)]
             if let (Ok(path), Some(window)) = (std::env::var("ZENITH_DEV_PATH"), tauri::Manager::get_webview_window(app, "main")) {
@@ -58,9 +96,10 @@ pub fn run() {
             let _ = app;
             Ok(())
         })
+        .manage(PlayerToken::new())
         .manage(Net::new())
         .manage(Sites::default())
-        .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer])
+        .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer, player_token])
         .run(tauri::generate_context!())
         .expect("Zenith couldn't start");
 }
