@@ -27,10 +27,10 @@ test('nothing matches gives nothing', () => {
   assert.deepEqual(filterSettings('zzz'), []);
 });
 
-test('Reading has Reader\'s settings, after Library', () => {
+test('Reading has Reader\'s settings, after Player', () => {
   const reading = SETTINGS_INDEX.filter((e) => e.group === 'Reading').map((e) => e.id);
   assert.deepEqual(reading, ['mangaMode', 'pagesDirection', 'adultTitles', 'sources']);
-  assert.equal(GROUPS.indexOf('Reading'), GROUPS.indexOf('Library') + 1);
+  assert.equal(GROUPS.indexOf('Reading'), GROUPS.indexOf('Player') + 1);
 });
 
 test('reading settings are findable by the words people use', () => {
@@ -39,4 +39,18 @@ test('reading settings are findable by the words people use', () => {
   assert.ok(filterSettings('18').some((e) => e.id === 'adultTitles'));
   assert.ok(filterSettings('sites').some((e) => e.id === 'sources'));
   assert.ok(filterSettings('arabic').some((e) => e.id === 'sources'));
+});
+
+test('Player and Browse have Streaming\'s settings; the Streaming link is gone', () => {
+  const ids = (g: string) => SETTINGS_INDEX.filter((e) => e.group === g).map((e) => e.id);
+  assert.deepEqual(ids('Player'), ['autoplayNext', 'subtitleLanguage', 'resume', 'quality', 'gestures']);
+  assert.deepEqual(ids('Browse'), ['homeRows', 'hero', 'watchAdultTitles']);
+  assert.ok(!SETTINGS_INDEX.some((e) => e.id === ('streaming' as never)));
+  assert.deepEqual(GROUPS, ['Look', 'Up Next', 'Library', 'Browse', 'Player', 'Reading', 'Account', 'Privacy']);
+});
+
+test('player and browse settings are findable by the words people use', () => {
+  for (const [q, id] of [['subtitles', 'subtitleLanguage'], ['1080p', 'quality'], ['autoplay', 'autoplayNext'], ['hero', 'hero'], ['double tap', 'gestures'], ['hentai', 'watchAdultTitles'], ['rows', 'homeRows']] as const) {
+    assert.ok(filterSettings(q).some((e) => e.id === id), q);
+  }
 });

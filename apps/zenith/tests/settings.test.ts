@@ -22,3 +22,7 @@ test('patching keeps the rest', () => {
   assert.equal(s.theme, 'moss');
   assert.equal(s.glass, DEFAULT_SETTINGS.glass);
 });
+
+test('Library can sort by date added (Streaming\'s My List sort)', () => {
+  assert.equal(mergeSettings({ librarySort: 'added' }).librarySort, 'added');
+});

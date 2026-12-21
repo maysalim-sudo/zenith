@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemePicker } from '@/features/settings/ThemePicker';
 import { signOut, useIncludeSpecials, useTraktDisconnect, useTraktStatus, useTraktSync } from '@zenith/api/data/account';
@@ -11,12 +11,14 @@ import { UP_NEXT_SORTS, usePrefs } from '@/store/prefs';
 import { useSession } from '@zenith/api/store/session';
 import { SITES } from '@/read/sources/sites';
 import { setReadingSettings, useReadingSettings } from '@/read/store/settings';
+import { HomeRowsSheet } from '@/watch/features/settings/HomeRowsSheet';
+import { SUBTITLE_LANGUAGES } from '@/watch/lib/labels';
+import { setWatchSettings, useWatchSettings } from '@/watch/store/settings';
 import { setSettings, useSettings } from '@/store/settings';
 import { Button, Dialog, EmptyState, Group, Menu, Row, SearchField, Segmented, StackRow, Switch, Txt, Icon } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL;
-const STREAMING = 'zenithstreaming://';
 
 /** Every setting, grouped, with search across all of them. */
 export default function SettingsScreen() {
@@ -32,16 +34,15 @@ export default function SettingsScreen() {
   const [query, setQuery] = useState('');
   const [askSignOut, setAskSignOut] = useState(false);
   const reading = useReadingSettings();
+  const watch = useWatchSettings();
+  const subtitle = SUBTITLE_LANGUAGES.find((l) => l.code === watch.player.subtitleLanguage) ?? SUBTITLE_LANGUAGES[0];
+  const [askWatchAdult, setAskWatchAdult] = useState(false);
+  const [rowsOpen, setRowsOpen] = useState(false);
   const [askAdult, setAskAdult] = useState(false);
-  const [streaming, setStreaming] = useState(false);
-  useEffect(() => {
-    Linking.canOpenURL(STREAMING).then(setStreaming, () => setStreaming(false));
-  }, []);
 
   const sortLabel = UP_NEXT_SORTS.find((o) => o.value === upNextSort)?.label ?? '';
   const available: Partial<Record<SettingId, boolean>> = {
     signOut: !!user,
-    streaming,
     privacyPolicy: !!PRIVACY_URL,
   };
 
@@ -137,9 +138,102 @@ export default function SettingsScreen() {
           options={[
             { value: 'recent', label: 'Recent' },
             { value: 'title', label: 'A–Z' },
+            { value: 'added', label: 'Added' },
           ]}
         />
       </StackRow>
+    ),
+    homeRows: <Row key="homeRows" icon="reorder-three-outline" title="Rows" subtitle="Choose what Watch → Browse shows, and in what order." onPress={() => setRowsOpen(true)} chevron />,
+    hero: (
+      <StackRow key="hero" title="Big poster at the top">
+        <Segmented
+          label="Big poster at the top"
+          value={watch.home.hero}
+          onChange={(hero) => setWatchSettings({ home: { hero } })}
+          options={[
+            { value: 'pick', label: 'A pick' },
+            { value: 'continue', label: 'Continue' },
+            { value: 'hidden', label: 'None' },
+          ]}
+        />
+      </StackRow>
+    ),
+    watchAdultTitles: (
+      <Row
+        key="watchAdultTitles"
+        title="Adult shows and movies"
+        subtitle="Shows titles marked 18+, like hentai, in Browse. Only on this phone."
+        right={<Switch label="Adult shows and movies" value={watch.adultTitles} onValueChange={(on) => (on ? setAskWatchAdult(true) : setWatchSettings({ adultTitles: false }))} />}
+      />
+    ),
+    autoplayNext: (
+      <Row
+        key="autoplayNext"
+        title="Play next episode"
+        subtitle="Starts after a short countdown you can cancel."
+        right={<Switch label="Play next episode" value={watch.player.autoplayNext} onValueChange={(autoplayNext) => setWatchSettings({ player: { autoplayNext } })} />}
+      />
+    ),
+    subtitleLanguage: (
+      <Menu
+        key="subtitleLanguage"
+        items={SUBTITLE_LANGUAGES.map((l) => ({
+          label: l.label,
+          selected: l.code === watch.player.subtitleLanguage,
+          onPress: () => setWatchSettings({ player: { subtitleLanguage: l.code } }),
+        }))}
+        trigger={(open) => (
+          <Row
+            title="Subtitle language"
+            subtitle="Turned on by itself when a video has it."
+            onPress={open}
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+                <Txt variant="bodySmall" tone="secondary">
+                  {subtitle.label}
+                </Txt>
+                <Icon name="chevron-down" size={t.size.icon.sm} color={t.c.textTertiary} />
+              </View>
+            }
+          />
+        )}
+      />
+    ),
+    resume: (
+      <StackRow key="resume" title="Resume" subtitle="When you open something you started before.">
+        <Segmented
+          label="Resume"
+          value={watch.player.resume}
+          onChange={(resume) => setWatchSettings({ player: { resume } })}
+          options={[
+            { value: 'continue', label: 'Continue' },
+            { value: 'ask', label: 'Ask me' },
+          ]}
+        />
+      </StackRow>
+    ),
+    quality: (
+      <StackRow key="quality" title="Video quality" subtitle="Picked on servers that offer a choice. Lower saves mobile data.">
+        <Segmented
+          label="Video quality"
+          value={watch.player.quality}
+          onChange={(quality) => setWatchSettings({ player: { quality } })}
+          options={[
+            { value: 'auto', label: 'Auto' },
+            { value: '1080p', label: '1080p' },
+            { value: '720p', label: '720p' },
+            { value: '480p', label: '480p' },
+          ]}
+        />
+      </StackRow>
+    ),
+    gestures: (
+      <Row
+        key="gestures"
+        title="Gestures"
+        subtitle="Double-tap the sides to skip 10 s; in fullscreen, swipe the left side for brightness, the right for volume."
+        right={<Switch label="Gestures" value={watch.player.gestures} onValueChange={(gestures) => setWatchSettings({ player: { gestures } })} />}
+      />
     ),
     mangaMode: (
       <StackRow key="mangaMode" title="How chapters read" subtitle="One long strip suits manhwa; page by page suits manga.">
@@ -199,9 +293,6 @@ export default function SettingsScreen() {
       />
     ),
     trakt: user ? <TraktRow key="trakt" /> : <Row key="trakt" icon="sync-outline" title="Trakt sync" subtitle="Sign in to connect your Trakt account." />,
-    streaming: (
-      <Row key="streaming" icon="play-circle-outline" title="Open Zenith Streaming" onPress={() => Linking.openURL(STREAMING)} right={<Icon name="arrow-up-outline" size={t.size.icon.md} color={t.c.accent} />} />
-    ),
     signOut: <Row key="signOut" icon="log-out-outline" title="Sign out" destructive onPress={() => setAskSignOut(true)} />,
     privacyPolicy: PRIVACY_URL ? (
       <Row key="privacyPolicy" icon="document-text-outline" title="Privacy policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} chevron />
@@ -244,6 +335,18 @@ export default function SettingsScreen() {
         </Txt>
       </ScrollView>
 
+      <HomeRowsSheet visible={rowsOpen} onClose={() => setRowsOpen(false)} />
+      <Dialog
+        visible={askWatchAdult}
+        title="Show adult titles?"
+        body="Shows and movies marked 18+ will show in Browse on this phone. Only turn this on if you're 18 or older."
+        yes="Show them"
+        no="Cancel"
+        onAnswer={(yes) => {
+          setAskWatchAdult(false);
+          if (yes) setWatchSettings({ adultTitles: true });
+        }}
+      />
       <Dialog
         visible={askAdult}
         title="Show adult titles?"

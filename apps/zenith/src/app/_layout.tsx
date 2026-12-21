@@ -101,6 +101,8 @@ export default function RootLayout() {
               <Stack.Screen name="episode/[id]/[season]/[episode]" options={SHEET} />
               <Stack.Screen name="sort" options={SHEET} />
               <Stack.Screen name="trakt" options={SHEET} />
+              <Stack.Screen name="play/[type]/[id]" options={{ animation: 'fade', orientation: 'landscape' }} />
+              <Stack.Screen name="browse" />
               <Stack.Screen name="manga/search" />
               <Stack.Screen name="manga/sources" />
               <Stack.Screen name="manga/title/[source]/[url]" />

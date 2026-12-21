@@ -18,6 +18,7 @@
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
+    "expo-keep-awake": "~58.0.4",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.33",
@@ -44,6 +45,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -53,7 +55,9 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node --test tests/*.test.ts"
+    "test": "npm run frame --silent && node --test tests/*.test.ts",
+    "postinstall": "patch-package && node scripts/frame.mjs",
+    "frame": "node scripts/frame.mjs"
   },
   "private": true
 }

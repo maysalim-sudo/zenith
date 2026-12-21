@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   css,
@@ -15,9 +15,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { daysUntil, episodeCode, plural, relativeDay } from '@zenith/api/lib/format';
-import { positionFor, useRecentPositions, useStreamingInstalled } from '@zenith/api/data/positions';
+import { positionFor, useRecentPositions } from '@zenith/api/data/positions';
+import { play } from '@/watch/nav';
 import type { UpNextEntry } from '@zenith/api/lib/types';
-import { positionLabel, positionShare, watchUrl } from '@zenith/api/lib/watchLink';
+import { positionLabel, positionShare } from '@zenith/api/lib/watchLink';
 import { cssEase, font, makeStyles, useTheme, radius } from '@/ui/theme';
 import { Badge } from './Chip';
 import { Poster } from './Poster';
@@ -64,10 +65,9 @@ function UpNextCardBase({ entry, onWatch }: Props) {
   const posterWidth = compact ? 80 : POSTER;
   const canWatch = Boolean(next?.aired);
   const waiting = entry.status === 'waiting';
-  // Where you stopped in the next episode, if you started it in Zenith Streaming.
+  // Where you stopped in the next episode, if you've started it.
   const { data: recent } = useRecentPositions();
   const resume = next ? positionFor(recent, 'tv', show.tmdbId, next.season, next.episode) : undefined;
-  const streaming = useStreamingInstalled();
 
   const x = useSharedValue(0);
   const start = useSharedValue(0);
@@ -234,12 +234,12 @@ function UpNextCardBase({ entry, onWatch }: Props) {
                   </Text>
                 )}
               </View>
-              {!waiting && streaming && canWatch && next && (
+              {!waiting && canWatch && next && (
                 <PressableScale
-                  onPress={() => Linking.openURL(watchUrl('tv', show.tmdbId, next.season, next.episode))}
+                  onPress={() => play('tv', show.tmdbId, next.season, next.episode)}
                   scale={0.9}
                   accessibilityRole="button"
-                  accessibilityLabel={`Watch ${episodeCode(next.season, next.episode)} in Zenith Streaming`}
+                  accessibilityLabel={`${resume ? 'Resume' : 'Play'} ${episodeCode(next.season, next.episode)}`}
                   style={[motion.check, { borderColor: t.c.accent }]}
                 >
                   <Ionicons name="play" size={20} color={t.c.accent} />

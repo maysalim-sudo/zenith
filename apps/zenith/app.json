@@ -37,6 +37,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withAdBlock",
       "./plugins/withReleaseSigning",
       "./plugins/withRoomKeepRules",
       "./plugins/withSiblingApps",
@@ -49,7 +50,8 @@
           "imageWidth": 120
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-screen-orientation"
     ],
     "experiments": {
       "typedRoutes": true,

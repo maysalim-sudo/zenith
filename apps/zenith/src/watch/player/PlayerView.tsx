@@ -1,0 +1,581 @@
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
+import type { WebViewRef } from '@/watch/player/bridge';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import * as Haptics from 'expo-haptics';
+import { SERVERS as PROVIDERS, embedUrl } from './servers';
+import { isWrongVideo } from './wrongVideo';
+import { formatTimestamp } from '@/watch/lib/time';
+import { js, makeToken, shimFor, wrapperFor, WRAPPER_BASE_URL } from './bridge';
+import SeekBar from './SeekBar';
+import PlayerPanel, { type PanelTab } from './PlayerPanel';
+import GestureLayer from './GestureLayer';
+import { fillScale } from './gestures';
+import { resetBrightness } from './device';
+import { setPlayerSettings, usePlayerSettings } from './playerSettings';
+import type { PlayableMedia, PlayerCommand, PlayerHandle, PlayerState } from './types';
+import { isAllowedPlayerNavigation } from './navigation';
+import { checkAppMessage } from './protocol';
+import { chrome } from './chrome';
+import { pickSubtitle } from './subtitlePick';
+import { pickQuality } from './quality';
+import { getWatchSettings } from '@/watch/store/settings';
+import { hexAlpha } from '@/ui/kit/Glass';
+import { makeStyles, useTheme } from '@/ui/theme';
+import { Icon } from '@/ui/kit/Icon';
+
+// After the viewer taps into the player, how long a server gets to start a
+// stream before the next one is tried (START_TIMEOUT_MS on desktop).
+const START_TIMEOUT_MS = 20000;
+const NO_SERVER = 'No server could play this. Pick one to try again.';
+const CONTROLS_HIDE_MS = 3000;
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+export interface PlayerViewProps {
+  media: PlayableMedia;
+  /** Seconds to start from, applied once when the stream first reports its length. */
+  resumeAt?: number;
+  /** Start the stream without a tap (Up next, or the viewer pressed Play already). */
+  autoplay?: boolean;
+  fullscreen: boolean;
+  onFullscreenChange: (fullscreen: boolean) => void;
+  /** Every report from the player bridge (null: the stream went away). */
+  onState?: (state: PlayerState | null) => void;
+  onEnded?: () => void;
+  /** Shown as a button when there's a next episode. */
+  onNext?: () => void;
+  onBack?: () => void;
+  /** Drawn over the video, under the controls (the Next episode card). */
+  overlay?: React.ReactNode;
+}
+
+/**
+ * The player: a server's embed page in a WebView, with Zenith's in-frame
+ * script (frame.js) running in its frames, and Zenith's own controls drawn
+ * over the picture once the stream plays.
+ */
+const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView(props, ref) {
+  const t = useTheme();
+  const styles = useStyles();
+  const { media, resumeAt, autoplay, fullscreen, onFullscreenChange, onState, onEnded, onNext, onBack, overlay } = props;
+  const web = useRef<WebViewRef>(null);
+  const token = useMemo(makeToken, []);
+  const [providerIndex, setProviderIndex] = useState(0);
+  const tried = useRef(new Set<number>([0]));
+  const [state, setState] = useState<PlayerState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [serverControls, setServerControls] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [sheet, setSheet] = useState<PanelTab | null>(null);
+  const [panelTab, setPanelTab] = useState<PanelTab>('server');
+  const openPanel = (tab: PanelTab) => {
+    setPanelTab(tab);
+    setSheet(tab);
+  };
+  const [notice, setNotice] = useState<string | null>(null);
+  const { gestures } = usePlayerSettings();
+  // The screen lock (against stray touches) and the picture filling the screen.
+  const [screenLocked, setScreenLocked] = useState(false);
+  const [fill, setFill] = useState(false);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [scrubTime, setScrubTime] = useState<number | null>(null);
+  const resumed = useRef(false);
+  const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const callbacks = useRef({ onState, onEnded });
+  const subtitlesApplied = useRef(false);
+  const qualityApplied = useRef(false);
+  callbacks.current = { onState, onEnded };
+
+  const provider = PROVIDERS[providerIndex];
+  const url = embedUrl(provider, media.type, media.id, media.season ?? 1, media.episode ?? 1, media.imdbId);
+  const playing = state?.playing ?? false;
+  // The page is built once; later titles, episodes and servers load into it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const html = useMemo(() => wrapperFor(token, url, !!autoplay), [token]);
+  const ready = state !== null;
+
+  // The screen stays on while the stream plays, not while it's paused.
+  useEffect(() => {
+    if (!playing) return;
+    void activateKeepAwakeAsync('player');
+    return () => {
+      void deactivateKeepAwake('player');
+    };
+  }, [playing]);
+
+  const send = useCallback((command: PlayerCommand) => {
+    web.current?.injectJavaScript(js.command(command));
+  }, []);
+
+  useImperativeHandle(ref, () => ({ command: send }), [send]);
+
+  // A new title, episode or server: load it in the same page.
+  const first = useRef(true);
+  useEffect(() => {
+    resumed.current = false;
+    wrongRef.current = false;
+    qualityApplied.current = false;
+    setState(null);
+    setLoading(true);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    web.current?.injectJavaScript(js.load(url, true));
+  }, [url]);
+
+  // A new title or episode starts again from the first server.
+  useEffect(() => {
+    tried.current = new Set([0]);
+    setProviderIndex(0);
+  }, [media.type, media.id, media.season, media.episode]);
+
+  const clearStartTimer = () => {
+    if (startTimer.current) clearTimeout(startTimer.current);
+    startTimer.current = null;
+  };
+
+  const nextServer = useCallback((reason: string) => {
+    clearStartTimer();
+    const next = PROVIDERS.findIndex((_, i) => !tried.current.has(i));
+    if (next === -1) {
+      setNotice(NO_SERVER);
+      return;
+    }
+    tried.current.add(next);
+    setNotice(`${reason} Trying ${PROVIDERS[next].name}…`);
+    setProviderIndex(next);
+    // The viewer already asked to play: the next server gets the same time to start, without
+    // waiting for another tap, so a title no server has ends in "No server could play this".
+    startTimer.current = setTimeout(() => {
+      startTimer.current = null;
+      nextServerRef.current(`${PROVIDERS[providerIndexRef.current].name} didn't start.`);
+    }, START_TIMEOUT_MS);
+  }, []);
+  const nextServerRef = useRef(nextServer);
+  nextServerRef.current = nextServer;
+
+  useEffect(() => {
+    // "No server could play this" stays until a server is picked; the others go after 4 s.
+    if (!notice || notice === NO_SERVER) return;
+    const t = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  useEffect(() => clearStartTimer, []);
+
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      // Every frame can post here on Android (ads included): only the
+      // wrapper page's own, checked messages count.
+      const message = checkAppMessage(event.nativeEvent.data, event.nativeEvent.url);
+      if (!message) return;
+      switch (message.c) {
+        case 'state': {
+          const next = message.p;
+          // A server that plays something else when it lacks the title (a film far longer than the
+          // episode): skipped like one that can't play it, before it's shown or saved.
+          if (next && !resumed.current && isWrongVideo(next.duration, runtimeRef.current)) {
+            if (!wrongRef.current) {
+              wrongRef.current = true;
+              nextServer(`${PROVIDERS[providerIndexRef.current].name} played a different video.`);
+            }
+            return;
+          }
+          setState(next);
+          callbacks.current.onState?.(next);
+          if (!next) return;
+          setLoading(false);
+          clearStartTimer();
+          if (!resumed.current && next.duration > 0) {
+            resumed.current = true;
+            if (!serverControlsRef.current) send({ action: 'clean', on: true });
+            if (resumeAt && resumeAt > 0 && resumeAt < next.duration - 30 && next.time < 5) send({ action: 'seek', time: resumeAt });
+          }
+          // Your subtitle language, turned on once per video when its tracks first arrive;
+          // what you pick in the panel afterwards stays.
+          if (!subtitlesApplied.current && next.tracks.length > 0) {
+            subtitlesApplied.current = true;
+            const index = pickSubtitle(next.tracks, getWatchSettings().player.subtitleLanguage);
+            if (index >= 0 && next.track !== index) send({ action: 'setTrack', index });
+          }
+          // Your preferred quality, once per server load when its qualities first show;
+          // what you pick in the panel afterwards stays.
+          if (!qualityApplied.current && next.qualities.length > 1) {
+            qualityApplied.current = true;
+            const want = pickQuality(next.qualities, getWatchSettings().player.quality);
+            if (want && want !== next.quality) send({ action: 'setQuality', quality: want });
+          }
+          if (next.event === 'ended') callbacks.current.onEnded?.();
+          break;
+        }
+        case 'problem':
+          // A playing stream isn't interrupted by a "not found" from elsewhere on the page.
+          if (readyRef.current) break;
+          nextServer(`${PROVIDERS[providerIndexRef.current].name} can't play this.`);
+          break;
+        case 'load':
+          setLoading(false);
+          break;
+      }
+    },
+    [nextServer, resumeAt, send]
+  );
+
+  useEffect(() => {
+    if (!fullscreen) {
+      resetBrightness();
+      setFill(false);
+      setScreenLocked(false);
+    }
+  }, [fullscreen]);
+  useEffect(() => () => resetBrightness(), []);
+
+  const wrongRef = useRef(false);
+  const runtimeRef = useRef(media.runtime);
+  runtimeRef.current = media.runtime;
+  const readyRef = useRef(false);
+  readyRef.current = ready;
+  const providerIndexRef = useRef(providerIndex);
+  providerIndexRef.current = providerIndex;
+  const serverControlsRef = useRef(serverControls);
+  serverControlsRef.current = serverControls;
+
+  // Before the stream plays, taps go to the server's page (its play button).
+  // The first tap starts the clock on that server.
+  const onTouchBeforeReady = () => {
+    if (ready || startTimer.current) return;
+    startTimer.current = setTimeout(() => {
+      startTimer.current = null;
+      nextServer(`${PROVIDERS[providerIndexRef.current].name} didn't start.`);
+    }, START_TIMEOUT_MS);
+  };
+
+  const showControls = useCallback(() => {
+    setControlsVisible(true);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setControlsVisible(false), CONTROLS_HIDE_MS);
+  }, []);
+
+  useEffect(() => {
+    if (!playing) {
+      setControlsVisible(true);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    } else {
+      showControls();
+    }
+  }, [playing, showControls]);
+
+  const toggleServerControls = () => {
+    const next = !serverControls;
+    setServerControls(next);
+    send({ action: 'clean', on: !next });
+  };
+
+  const ownControls = ready && !serverControls;
+  const time = scrubTime ?? state?.time ?? 0;
+  const duration = state?.duration ?? 0;
+
+  const pickServer = (i: number) => {
+    setNotice(null);
+    tried.current.add(i);
+    setProviderIndex(i);
+    if (i === providerIndex) web.current?.injectJavaScript(js.load(url, true));
+  };
+
+  return (
+    <View style={[styles.root, fullscreen && styles.fullscreen]} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      <View
+        style={[StyleSheet.absoluteFill, fullscreen && fill && { transform: [{ scale: fillScale(box.width, box.height) }] }]}
+        onTouchStart={onTouchBeforeReady}
+      >
+        <WebView
+          ref={web as never}
+          source={{ html, baseUrl: WRAPPER_BASE_URL }}
+          originWhitelist={['*']}
+          injectedJavaScriptBeforeContentLoaded={shimFor(token, Platform.OS)}
+          injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+          injectedJavaScriptForMainFrameOnly={false}
+          onMessage={onMessage}
+          javaScriptEnabled
+          domStorageEnabled
+          allowsInlineMediaPlayback
+          allowsFullscreenVideo={false}
+          mediaPlaybackRequiresUserAction={false}
+          allowsAirPlayForMediaPlayback
+          setSupportMultipleWindows={false}
+          javaScriptCanOpenWindowsAutomatically={false}
+          mixedContentMode="always"
+          thirdPartyCookiesEnabled
+          onShouldStartLoadWithRequest={(req: ShouldStartLoadRequest) => isAllowedPlayerNavigation(req.url, req.isTopFrame ?? true, req.navigationType)}
+          onFileDownload={() => {}}
+          style={styles.web}
+          containerStyle={styles.web}
+          bounces={false}
+          scrollEnabled={false}
+          overScrollMode="never"
+          webviewDebuggingEnabled={__DEV__}
+        />
+      </View>
+
+      {overlay}
+
+      {/* Over a playing stream with our controls, taps never reach the server's page (its ads). */}
+      {ownControls && (
+        <GestureLayer
+          fullscreen={fullscreen}
+          gestures={gestures}
+          locked={screenLocked}
+          onTap={() => (controlsVisible && playing ? setControlsVisible(false) : showControls())}
+          onSkip={(seconds) => {
+            send({ action: 'seekBy', delta: seconds });
+            return true;
+          }}
+          onFullscreen={onFullscreenChange}
+          onZoom={setFill}
+        />
+      )}
+
+      {/* With the controls hidden, a thin line still shows how far along it is. */}
+      {ownControls && !controlsVisible && duration > 0 && (
+        <View pointerEvents="none" style={styles.thinTrack}>
+          <View style={[styles.thinFill, { width: `${Math.min(100, ((state?.time ?? 0) / duration) * 100)}%` }]} />
+        </View>
+      )}
+
+      {/* Locked: only the unlock button answers, when a tap brings it up. */}
+      {ownControls && screenLocked && controlsVisible && (
+        <View style={styles.unlockWrap} pointerEvents="box-none">
+          <Pressable
+            onPress={() => {
+              setScreenLocked(false);
+              void Haptics.selectionAsync().catch(() => {});
+              showControls();
+            }}
+            style={styles.unlock}
+            accessibilityLabel="Unlock the screen"
+          >
+            <Icon name="lock-open-outline" color={chrome.black} size={16} />
+            <Text style={styles.unlockText}>Tap to unlock</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {loading && !ready && (
+        <View style={styles.center} pointerEvents="none">
+          <ActivityIndicator color={t.c.accent} size="large" />
+        </View>
+      )}
+
+      {(!ready || serverControls) && (
+        <View style={styles.preTop} pointerEvents="box-none">
+          {onBack && (
+            <IconButton onPress={onBack} label="Back">
+              <Icon name="chevron-back" color={chrome.white} size={22} />
+            </IconButton>
+          )}
+          <View style={{ flex: 1 }} />
+          {serverControls && (
+            <IconButton onPress={() => openPanel('more')} label="Player settings">
+              <Icon name="options-outline" color={chrome.white} size={18} />
+            </IconButton>
+          )}
+          <Pressable onPress={() => openPanel('server')} style={styles.serverPill}>
+            <Icon name="server-outline" color={chrome.white} size={14} />
+            <Text style={styles.serverText}>{provider.name}</Text>
+          </Pressable>
+          <IconButton onPress={() => onFullscreenChange(!fullscreen)} label="Fullscreen">
+            {fullscreen ? <Icon name="contract" color={chrome.white} size={18} /> : <Icon name="expand" color={chrome.white} size={18} />}
+          </IconButton>
+        </View>
+      )}
+
+      {ownControls && controlsVisible && !screenLocked && (
+        <View style={[StyleSheet.absoluteFill, styles.controls]} pointerEvents="box-none">
+          <View style={styles.topRow} pointerEvents="box-none">
+            {onBack && (
+              <IconButton onPress={onBack} label="Back">
+                <Icon name="chevron-back" color={chrome.white} size={22} />
+              </IconButton>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title} numberOfLines={1}>{media.title}</Text>
+              {media.type === 'tv' && (
+                <Text style={styles.subtitle} numberOfLines={1}>
+                  S{media.season} · E{media.episode}
+                  {media.episodeTitle ? ` · ${media.episodeTitle}` : ''}
+                </Text>
+              )}
+            </View>
+            <Pressable onPress={() => openPanel('server')} style={styles.serverPill}>
+              <Icon name="server-outline" color={chrome.white} size={14} />
+              <Text style={styles.serverText}>{provider.name}</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.middleRow} pointerEvents="box-none">
+            <IconButton big onPress={() => send({ action: 'seekBy', delta: -10 })} label="Back 10 seconds">
+              <Icon name="arrow-undo" color={chrome.white} size={26} />
+            </IconButton>
+            <View>
+              <IconButton huge onPress={() => send({ action: 'toggle' })} label={playing ? 'Pause' : 'Play'}>
+                {playing ? <Icon name="pause" color={chrome.white} size={34} /> : <Icon name="play" color={chrome.white} size={34} />}
+              </IconButton>
+              {/* Loading shows under the button, not instead of it. */}
+              {state?.buffering && <ActivityIndicator color={chrome.white} size="small" style={styles.buffering} />}
+            </View>
+            <IconButton big onPress={() => send({ action: 'seekBy', delta: 10 })} label="Forward 10 seconds">
+              <Icon name="arrow-redo" color={chrome.white} size={26} />
+            </IconButton>
+          </View>
+
+          <View style={styles.bottom} pointerEvents="box-none">
+            <View style={styles.timeRow} pointerEvents="none">
+              <Text style={styles.time}>{formatTimestamp(time)}</Text>
+              <Text style={styles.time}>{formatTimestamp(duration)}</Text>
+            </View>
+            <SeekBar
+              time={state?.time ?? 0}
+              duration={duration}
+              buffered={state?.buffered ?? 0}
+              onScrub={(t) => {
+                setScrubTime(t);
+                if (t !== null) showControls();
+              }}
+              onSeek={(t) => send({ action: 'seek', time: t })}
+            />
+            <View style={styles.buttonsRow}>
+              {(state?.tracks.length ?? 0) > 0 && (
+                <IconButton onPress={() => openPanel('subtitles')} label="Subtitles">
+                  <Icon name="logo-closed-captioning" color={state && state.track >= 0 ? t.c.accent : chrome.white} size={20} />
+                </IconButton>
+              )}
+              <IconButton onPress={() => openPanel('speed')} label="Speed">
+                <Icon name="speedometer-outline" color={chrome.white} size={20} />
+              </IconButton>
+              <IconButton onPress={() => openPanel('more')} label="Player settings">
+                <Icon name="options-outline" color={chrome.white} size={20} />
+              </IconButton>
+              <IconButton
+                onPress={() => {
+                  setScreenLocked(true);
+                  void Haptics.selectionAsync().catch(() => {});
+                  showControls();
+                }}
+                label="Lock the screen"
+              >
+                <Icon name="lock-closed-outline" color={chrome.white} size={20} />
+              </IconButton>
+              <View style={{ flex: 1 }} />
+              {onNext && (
+                <Pressable onPress={onNext} style={styles.nextButton}>
+                  <Icon name="play-skip-forward" color={chrome.white} size={16} />
+                  <Text style={styles.nextText}>Next episode</Text>
+                </Pressable>
+              )}
+              <IconButton onPress={() => onFullscreenChange(!fullscreen)} label="Fullscreen">
+                {fullscreen ? <Icon name="contract" color={chrome.white} size={20} /> : <Icon name="expand" color={chrome.white} size={20} />}
+              </IconButton>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {notice && (
+        <View style={styles.notice} pointerEvents="none">
+          <Text style={styles.noticeText}>{notice}</Text>
+        </View>
+      )}
+
+      <PlayerPanel
+        open={sheet !== null}
+        tab={panelTab}
+        fullscreen={fullscreen}
+        onTab={setPanelTab}
+        onClose={() => setSheet(null)}
+        data={{
+          servers: PROVIDERS.map((p, i) => ({ name: p.name, selected: i === providerIndex })),
+          tracks: (state?.tracks ?? []).map((t, i) => ({
+            label: t.label || t.language || `Track ${i + 1}`,
+            language: t.label && t.language ? t.language : undefined,
+            selected: state?.track === i,
+          })),
+          subtitlesOff: (state?.track ?? -1) === -1,
+          qualities: state?.qualities ?? [],
+          quality: state?.quality ?? 'auto',
+          speeds: SPEEDS,
+          rate: state?.rate ?? 1,
+          serverControls,
+          gestures,
+        }}
+        actions={{
+          pickServer: (i) => {
+            setSheet(null);
+            pickServer(i);
+          },
+          pickTrack: (i) => send({ action: 'setTrack', index: i }),
+          pickQuality: (quality) => send({ action: 'setQuality', quality }),
+          pickSpeed: (rate) => send({ action: 'setRate', rate }),
+          setServerControls: (on) => {
+            if (on !== serverControls) toggleServerControls();
+          },
+          setGestures: (on) => setPlayerSettings({ gestures: on }),
+        }}
+      />
+    </View>
+  );
+});
+
+function IconButton({ children, onPress, label, big, huge }: { children: React.ReactNode; onPress: () => void; label: string; big?: boolean; huge?: boolean }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const size = huge ? 72 : big ? 56 : 40;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => [styles.iconButton, { width: size, height: size, borderRadius: size / 2 }, (big || huge) && styles.iconButtonBig, pressed && { opacity: 0.6 }]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export default PlayerView;
+
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  root: { width: '100%', aspectRatio: 16 / 9, backgroundColor: chrome.black, overflow: 'hidden' },
+  fullscreen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, aspectRatio: undefined, zIndex: 100 },
+  web: { flex: 1, backgroundColor: chrome.black },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  preTop: { position: 'absolute', top: t.space.sm, left: t.space.sm, right: t.space.sm, flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  controls: { backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'space-between', padding: t.space.md },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  title: { color: chrome.white, ...t.text.label },
+  subtitle: { color: chrome.white70, ...t.text.caption, marginTop: 1 },
+  middleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 36 },
+  bottom: { gap: 2 },
+  timeRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  time: { color: chrome.white90, ...t.text.caption, fontVariant: ['tabular-nums'] },
+  buttonsRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  iconButton: { alignItems: 'center', justifyContent: 'center' },
+  iconButtonBig: { backgroundColor: 'rgba(0,0,0,0.35)' },
+  serverPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderColor: chrome.white20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7, borderRadius: t.radius.pill },
+  serverText: { color: chrome.white, ...t.text.meta },
+  nextButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: chrome.white20, paddingHorizontal: 12, paddingVertical: 8, borderRadius: t.radius.pill, marginRight: 4 },
+  nextText: { color: chrome.white, ...t.text.meta },
+  notice: { position: 'absolute', top: 56, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.75)', borderColor: chrome.white20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, borderRadius: t.radius.pill, maxWidth: '90%' },
+  buffering: { position: 'absolute', top: 80, alignSelf: 'center' },
+  thinTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.2)' },
+  thinFill: { height: 2, backgroundColor: t.c.accent },
+  unlockWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: t.space.xl },
+  unlock: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.c.accent, paddingHorizontal: 16, height: 40, borderRadius: t.radius.pill },
+  unlockText: { color: chrome.black, ...t.text.meta },
+  noticeText: { color: chrome.white, ...t.text.caption, textAlign: 'center' },
+})
+);

@@ -18,7 +18,11 @@ import { usePendingRemovals } from '@/store/pendingRemoval';
 import { itemKey } from '@zenith/api/lib/format';
 
 type Kind = 'all' | 'tv' | 'anime' | 'movie';
-type Sort = 'recent' | 'title';
+type Sort = 'recent' | 'title' | 'added';
+const NEXT_SORT: Record<Sort, Sort> = { recent: 'title', title: 'added', added: 'recent' };
+const SORT_NAME: Record<Sort, string> = { recent: 'recent', title: 'title', added: 'date added' };
+const SORT_ICON = { recent: 'time-outline', title: 'text-outline', added: 'calendar-outline' } as const;
+const addedAt = (s: string | null | undefined) => (s ? Date.parse(s) || 0 : 0);
 const STATUS_ORDER: Status[] = ['watching', 'waiting', 'plan_to_watch', 'completed', 'paused', 'dropped'];
 
 const GAP = space.md;
@@ -61,7 +65,9 @@ export function LibraryView({ switcher }: { switcher?: React.ReactNode }) {
     const filtered = byKind.filter(
       (i) => (status === 'all' || i.status === status) && (!q || i.showName.toLowerCase().includes(q))
     );
-    return sort === 'title' ? [...filtered].sort((a, b) => a.showName.localeCompare(b.showName)) : filtered;
+    if (sort === 'title') return [...filtered].sort((a, b) => a.showName.localeCompare(b.showName));
+    if (sort === 'added') return [...filtered].sort((a, b) => addedAt(b.createdAt) - addedAt(a.createdAt));
+    return filtered;
   }, [byKind, status, query, sort]);
 
   const caption = (i: LibraryItem) => {
@@ -100,9 +106,9 @@ export function LibraryView({ switcher }: { switcher?: React.ReactNode }) {
           subtitle={data ? `${data.length} titles` : undefined}
           right={
             <IconButton
-              icon={sort === 'recent' ? 'time-outline' : 'text-outline'}
-              accessibilityLabel={sort === 'recent' ? 'Sorted by recent. Sort by title' : 'Sorted by title. Sort by recent'}
-              onPress={() => setSort((s) => (s === 'recent' ? 'title' : 'recent'))}
+              icon={SORT_ICON[sort]}
+              accessibilityLabel={`Sorted by ${SORT_NAME[sort]}. Sort by ${SORT_NAME[NEXT_SORT[sort]]}`}
+              onPress={() => setSort((s) => NEXT_SORT[s])}
             />
           }
         />

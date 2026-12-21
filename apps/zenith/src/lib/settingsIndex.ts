@@ -1,7 +1,7 @@
 // Every row on the settings page, so search can find it by its name or by
 // words people use for it. Pure, so tests run it.
 
-export type SettingGroup = 'Look' | 'Up Next' | 'Library' | 'Reading' | 'Account' | 'Privacy';
+export type SettingGroup = 'Look' | 'Up Next' | 'Library' | 'Browse' | 'Player' | 'Reading' | 'Account' | 'Privacy';
 export type SettingId =
   | 'theme'
   | 'glass'
@@ -11,13 +11,20 @@ export type SettingId =
   | 'upNextSort'
   | 'specials'
   | 'librarySort'
+  | 'homeRows'
+  | 'hero'
+  | 'watchAdultTitles'
+  | 'autoplayNext'
+  | 'subtitleLanguage'
+  | 'resume'
+  | 'quality'
+  | 'gestures'
   | 'mangaMode'
   | 'pagesDirection'
   | 'adultTitles'
   | 'sources'
   | 'account'
   | 'trakt'
-  | 'streaming'
   | 'signOut'
   | 'privacyPolicy';
 
@@ -28,7 +35,7 @@ export interface SettingEntry {
   keywords: string[];
 }
 
-export const GROUPS: SettingGroup[] = ['Look', 'Up Next', 'Library', 'Reading', 'Account', 'Privacy'];
+export const GROUPS: SettingGroup[] = ['Look', 'Up Next', 'Library', 'Browse', 'Player', 'Reading', 'Account', 'Privacy'];
 
 export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'theme', group: 'Look', title: 'Theme', keywords: ['colour', 'color', 'icon', 'zenith', 'ink', 'moss', 'sakura', 'lamplight', 'slate', 'appearance', 'look'] },
@@ -38,14 +45,21 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'upNextKind', group: 'Up Next', title: 'Show first', keywords: ['shows', 'movies', 'tab', 'default'] },
   { id: 'upNextSort', group: 'Up Next', title: 'Sort Up Next', keywords: ['order', 'sort', 'recent', 'alphabetical', 'episodes left'] },
   { id: 'specials', group: 'Up Next', title: 'Include specials', keywords: ['season 0', 'extras', 'specials', 'progress'] },
-  { id: 'librarySort', group: 'Library', title: 'Sort Library', keywords: ['order', 'sort', 'alphabetical', 'recent'] },
+  { id: 'librarySort', group: 'Library', title: 'Sort Library', keywords: ['order', 'sort', 'alphabetical', 'recent', 'added', 'my list'] },
+  { id: 'homeRows', group: 'Browse', title: 'Rows', keywords: ['order', 'rows', 'hide', 'show', 'trending', 'anime', 'continue', 'arrange', 'home', 'pinned'] },
+  { id: 'hero', group: 'Browse', title: 'Big poster at the top', keywords: ['hero', 'banner', 'header', 'pick'] },
+  { id: 'watchAdultTitles', group: 'Browse', title: 'Adult shows and movies', keywords: ['18+', 'nsfw', 'hentai', 'ecchi', 'mature', 'explicit', 'browse', 'search', 'adult'] },
+  { id: 'autoplayNext', group: 'Player', title: 'Play next episode', keywords: ['autoplay', 'next', 'countdown', 'binge'] },
+  { id: 'subtitleLanguage', group: 'Player', title: 'Subtitle language', keywords: ['subtitles', 'captions', 'language', 'cc'] },
+  { id: 'resume', group: 'Player', title: 'Resume', keywords: ['continue', 'where you stopped', 'start over', 'position'] },
+  { id: 'quality', group: 'Player', title: 'Video quality', keywords: ['1080p', '720p', '480p', 'hd', 'resolution', 'data', 'quality'] },
+  { id: 'gestures', group: 'Player', title: 'Gestures', keywords: ['double tap', 'swipe', 'brightness', 'volume', 'skip'] },
   { id: 'mangaMode', group: 'Reading', title: 'How chapters read', keywords: ['manga', 'manhwa', 'strip', 'scroll', 'page by page', 'reader', 'mode'] },
   { id: 'pagesDirection', group: 'Reading', title: 'Page by page goes', keywords: ['direction', 'right to left', 'left to right', 'rtl', 'ltr', 'manga'] },
   { id: 'adultTitles', group: 'Reading', title: 'Adult titles', keywords: ['18', '18+', 'adult', 'ecchi', 'smut', 'nsfw', 'mature'] },
   { id: 'sources', group: 'Reading', title: 'Sources', keywords: ['sites', 'sources', 'arabic', 'english', 'manga sites', 'cloudflare'] },
   { id: 'account', group: 'Account', title: 'Your account', keywords: ['profile', 'email', 'name', 'user', 'sign in', 'create account'] },
   { id: 'trakt', group: 'Account', title: 'Trakt', keywords: ['trakt', 'sync', 'history', 'import'] },
-  { id: 'streaming', group: 'Account', title: 'Open Zenith Streaming', keywords: ['streaming', 'watch', 'app'] },
   { id: 'signOut', group: 'Account', title: 'Sign out', keywords: ['log out', 'logout', 'leave'] },
   { id: 'privacyPolicy', group: 'Privacy', title: 'Privacy policy', keywords: ['privacy', 'policy', 'data'] },
 ];

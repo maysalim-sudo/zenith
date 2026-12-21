@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Badge } from '@/components/Chip';
 import { Loading } from '@/components/States';
 import { Text } from '@/components/Text';
-import { WatchInStreaming } from '@/components/WatchInStreaming';
+import { PlayButton } from '@/watch/PlayButton';
 import { useSeason, useTv } from '@zenith/api/data/catalog';
 import { useEntry, useLibraryActions } from '@zenith/api/data/library';
 import { episodeCode, parseDay, relativeDay, still } from '@zenith/api/lib/format';
@@ -84,7 +84,7 @@ export default function EpisodeSheet() {
             </Text>
           ) : null}
           {aired ? (
-            <WatchInStreaming mediaType="tv" tmdbId={tvId} season={seasonNumber} episode={episodeNumber} style={{ marginTop: t.space.xxl }} />
+            <PlayButton mediaType="tv" tmdbId={tvId} season={seasonNumber} episode={episodeNumber} primary={false} style={{ marginTop: t.space.xxl }} />
           ) : null}
           {entry && aired && (
             <Button

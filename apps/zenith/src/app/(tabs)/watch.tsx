@@ -4,13 +4,11 @@ import { Segmented } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 import { LibraryView } from './library';
 import { UpcomingView } from './upcoming';
+import { BrowseView } from '@/watch/BrowseView';
 
-type Part = 'library' | 'upcoming';
+type Part = 'library' | 'upcoming' | 'browse';
 
-/**
- * Watch: your shows and movies. For now Tracker's Library and Upcoming under one switch; the merged
- * title page and Streaming's player join in step 5.
- */
+/** Watch: your shows and movies (Library), what's airing (Upcoming), and what to watch next (Browse). */
 export default function WatchScreen() {
   const t = useTheme();
   const [part, setPart] = useState<Part>('library');
@@ -23,9 +21,11 @@ export default function WatchScreen() {
         options={[
           { value: 'library', label: 'Library' },
           { value: 'upcoming', label: 'Upcoming' },
+          { value: 'browse', label: 'Browse' },
         ]}
       />
     </View>
   );
+  if (part === 'browse') return <BrowseView switcher={switcher} />;
   return part === 'library' ? <LibraryView switcher={switcher} /> : <UpcomingView switcher={switcher} />;
 }
