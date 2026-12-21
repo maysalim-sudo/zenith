@@ -78,6 +78,11 @@
       case 'hello':
         if (Date.now() < autoplayUntil) send(source, { t: 'autoplay' });
         break;
+      case 'stream': {
+        var stream = exports.checkStream(m.p);
+        if (stream) toApp('stream', stream);
+        break;
+      }
     }
   });
 

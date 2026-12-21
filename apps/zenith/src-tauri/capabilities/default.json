@@ -9,6 +9,8 @@
     "core:default",
     "allow-http-request",
     "allow-pass-site",
-    "allow-player-token"
+    "allow-player-token",
+    "allow-vlc-available",
+    "allow-open-in-vlc"
   ]
 }

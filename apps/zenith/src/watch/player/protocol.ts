@@ -76,8 +76,26 @@ export function checkState(input: unknown): PlayerState | null {
 /** Where the wrapper page claims to be (bridge.ts's WRAPPER_BASE_URL). */
 const WRAPPER_ORIGIN = 'https://localhost';
 const MAX_MESSAGE = 32 * 1024;
+const MAX_URL = 4096;
 
-export type AppMessage = { c: 'state'; p: PlayerState | null } | { c: 'problem' } | { c: 'load' };
+/** Where a server's video stream is, and the page that asked for it (its Referer). */
+export interface StreamSource {
+  url: string;
+  referer: string;
+}
+
+const webAddress = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_URL && /^https?:\/\/[^\s]+$/i.test(v);
+
+/**
+ * A stream address a frame found (Linux desktop: Zenith hands it to VLC). Web addresses only, so
+ * nothing a frame sends can turn into a VLC option or a local file.
+ */
+export function checkStream(input: unknown): StreamSource | null {
+  if (!isObject(input) || !webAddress(input.url) || !webAddress(input.referer)) return null;
+  return { url: input.url, referer: input.referer };
+}
+
+export type AppMessage = { c: 'state'; p: PlayerState | null } | { c: 'problem' } | { c: 'load' } | { c: 'stream'; p: StreamSource };
 
 /**
  * A message reaching the app's WebView handler. On Android every frame can
@@ -102,6 +120,10 @@ export function checkAppMessage(data: unknown, origin: unknown): AppMessage | nu
   if (!isObject(message)) return null;
   if (message.c === 'problem') return { c: 'problem' };
   if (message.c === 'load') return { c: 'load' };
+  if (message.c === 'stream') {
+    const stream = checkStream(message.p);
+    return stream ? { c: 'stream', p: stream } : null;
+  }
   if (message.c !== 'state') return null;
   if (message.p === null) return { c: 'state', p: null };
   const state = checkState(message.p);

@@ -6,6 +6,8 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { SERVERS as PROVIDERS, embedUrl } from './servers';
 import { isWrongVideo } from './wrongVideo';
+import { openInVlc, vlcAvailable } from './vlc';
+import type { StreamSource } from './protocol';
 import { formatTimestamp } from '@/watch/lib/time';
 import { js, makeToken } from './bridge';
 import { PlayerSurface } from './PlayerSurface';
@@ -74,6 +76,12 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
     setSheet(tab);
   };
   const [notice, setNotice] = useState<string | null>(null);
+  // Linux desktop: the stream's address, for "Play in VLC".
+  const [stream, setStream] = useState<StreamSource | null>(null);
+  const [canVlc, setCanVlc] = useState(false);
+  useEffect(() => {
+    void vlcAvailable().then(setCanVlc);
+  }, []);
   const { gestures } = usePlayerSettings();
   // The screen lock (against stray touches) and the picture filling the screen.
   const [screenLocked, setScreenLocked] = useState(false);
@@ -113,6 +121,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   // A new title, episode or server: load it in the same page.
   const first = useRef(true);
   useEffect(() => {
+    setStream(null);
     resumed.current = false;
     wrongRef.current = false;
     qualityApplied.current = false;
@@ -218,6 +227,9 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         case 'load':
           setLoading(false);
           break;
+        case 'stream':
+          setStream(message.p);
+          break;
       }
     },
     [nextServer, resumeAt, send]
@@ -294,6 +306,17 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
       </View>
 
       {overlay}
+
+      {canVlc && stream ? (
+        <Pressable
+          onPress={() => openInVlc(stream, media.episodeTitle ? `${media.title} · ${media.episodeTitle}` : media.title).then(() => setNotice('Playing in VLC.'), (e) => setNotice(String(e)))}
+          accessibilityRole="button"
+          accessibilityLabel="Play in VLC"
+          style={styles.vlc}
+        >
+          <Text style={styles.vlcText}>Play in VLC</Text>
+        </Pressable>
+      ) : null}
 
       {/* Over a playing stream with our controls, taps never reach the server's page (its ads). */}
       {ownControls && (
@@ -521,6 +544,9 @@ export default PlayerView;
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
+    // raw-ok: the VLC button sits on the black player, like the player's own chrome
+    vlc: { position: 'absolute', alignSelf: 'center', bottom: 96, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999, backgroundColor: chrome.white }, // raw-ok
+    vlcText: { color: chrome.black, fontWeight: '700' }, // raw-ok
   root: { width: '100%', aspectRatio: 16 / 9, backgroundColor: chrome.black, overflow: 'hidden' },
   fullscreen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, aspectRatio: undefined, zIndex: 100 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

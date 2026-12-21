@@ -4,6 +4,7 @@ mod net;
 mod pass;
 mod player;
 mod sites;
+mod vlc;
 
 use net::{HttpRequest, HttpResponse, Net};
 use player::PlayerToken;
@@ -39,6 +40,18 @@ async fn pass_site(app: AppHandle, req: pass::PassRequest) -> Result<bool, Strin
     pass::pass_site(app, req).await
 }
 
+/// Linux: whether a found stream can be played in VLC (installed, on Linux).
+#[tauri::command]
+async fn vlc_available() -> bool {
+    tauri::async_runtime::spawn_blocking(vlc::available).await.unwrap_or(false)
+}
+
+/// Linux: plays a found stream in VLC.
+#[tauri::command]
+fn open_in_vlc(req: vlc::VlcRequest) -> Result<(), String> {
+    vlc::open(req)
+}
+
 /// The token the page's player and frame.js share (src/watch/player/PlayerSurface.web.tsx).
 #[tauri::command]
 fn player_token(token: State<'_, PlayerToken>) -> String {
@@ -48,8 +61,17 @@ fn player_token(token: State<'_, PlayerToken>) -> String {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let frame_script = tauri::Manager::state::<PlayerToken>(app).frame_script();
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            #[allow(unused_mut)]
+            let mut frame_script = tauri::Manager::state::<PlayerToken>(app).frame_script();
+            // Development only: ZENITH_DEV_FRAME_DEBUG=1 makes every frame report its errors upward.
+            #[cfg(debug_assertions)]
+            if std::env::var("ZENITH_DEV_FRAME_DEBUG").is_ok() {
+                frame_script.push_str(r#";(function(){if(window===window.top)return;var up=function(k,v){try{window.top.postMessage({zdbg:1,k:k,v:String(v).slice(0,160),h:location.host},'*')}catch(e){}};up('frame','secure='+window.isSecureContext+' subtle='+!!(window.crypto&&crypto.subtle)+' MSE='+(typeof MediaSource));window.addEventListener('error',function(e){up('error',e.message)});window.addEventListener('unhandledrejection',function(e){up('reject',e.reason&&e.reason.message||e.reason)});var ce=console.error;console.error=function(){up('console',Array.prototype.join.call(arguments,' '));return ce.apply(console,arguments)};var tries=0;setInterval(function(){var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++){var v=vs[i];var b=v.buffered.length?v.buffered.end(v.buffered.length-1).toFixed(1):'-';up('video','rs='+v.readyState+' ns='+v.networkState+' paused='+v.paused+' t='+v.currentTime.toFixed(1)+' d='+(v.duration||0).toFixed(0)+' buf='+b+' err='+(v.error?v.error.code+':'+v.error.message:'-')+' muted='+v.muted+' src='+String(v.currentSrc).slice(0,40));if(v.duration>300&&v.paused&&tries<2){tries++;v.muted=true;v.play().then(function(){up('play','ok')},function(e){up('play','refused '+e.name+': '+e.message)})}}},5000);})();"#);
+            }
+            let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
+            #[cfg(target_os = "linux")]
+            let builder = builder.user_agent(player::LINUX_USER_AGENT);
+            builder
                 .title("Zenith")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(420.0, 600.0)
@@ -67,6 +89,10 @@ pub fn run() {
                     }
                 })
                 .build()?;
+            #[cfg(target_os = "linux")]
+            if let Some(main) = tauri::Manager::get_webview_window(app, "main") {
+                player::open_frames(&main);
+            }
             let home = tauri::Manager::get_webview_window(app, "main").map(|w| w.url()).transpose()?;
             if let Some(home) = home {
                 tauri::Manager::manage(app, HomeUrl(home));
@@ -99,7 +125,7 @@ pub fn run() {
         .manage(PlayerToken::new())
         .manage(Net::new())
         .manage(Sites::default())
-        .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer, player_token])
+        .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer, player_token, vlc_available, open_in_vlc])
         .run(tauri::generate_context!())
         .expect("Zenith couldn't start");
 }

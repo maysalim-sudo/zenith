@@ -89,3 +89,20 @@ test('a cleared stream, a problem and a page load pass', () => {
   assert.deepEqual(checkAppMessage(JSON.stringify({ c: 'problem', p: null }), WRAPPER), { c: 'problem' });
   assert.deepEqual(checkAppMessage(JSON.stringify({ c: 'load', p: null }), WRAPPER), { c: 'load' });
 });
+
+test('a stream address from a frame: web addresses only, with the page it came from', async () => {
+  const { checkStream } = await import('../src/watch/player/protocol.ts');
+  assert.deepEqual(checkStream({ url: 'https://cdn.example/v/master.m3u8?t=1', referer: 'https://vidlink.pro/tv/1/1/1' }), { url: 'https://cdn.example/v/master.m3u8?t=1', referer: 'https://vidlink.pro/tv/1/1/1' });
+  assert.equal(checkStream({ url: 'javascript:alert(1)', referer: 'https://x.test/' }), null);
+  assert.equal(checkStream({ url: 'https://cdn.example/a.m3u8', referer: 'file:///etc/passwd' }), null);
+  assert.equal(checkStream({ url: 'https://cdn.example/' + 'a'.repeat(5000), referer: 'https://x.test/' }), null);
+  assert.equal(checkStream({ url: '--play-and-exit', referer: 'https://x.test/' }), null, 'never something VLC would read as an option');
+  assert.equal(checkStream(null), null);
+});
+
+test('the wrapper passes a checked stream address on to the app', async () => {
+  const { checkAppMessage } = await import('../src/watch/player/protocol.ts');
+  const msg = JSON.stringify({ c: 'stream', p: { url: 'https://cdn.example/a.m3u8', referer: 'https://vidlink.pro/' } });
+  assert.deepEqual(checkAppMessage(msg, 'https://localhost/player/'), { c: 'stream', p: { url: 'https://cdn.example/a.m3u8', referer: 'https://vidlink.pro/' } });
+  assert.equal(checkAppMessage(JSON.stringify({ c: 'stream', p: { url: 'ftp://x/a.m3u8', referer: 'https://vidlink.pro/' } }), 'https://localhost/player/'), null);
+});

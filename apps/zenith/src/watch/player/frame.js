@@ -72,6 +72,35 @@
     } catch (e) {}
   }
 
+  // ---- 0. the stream's address (Linux desktop: Zenith can hand it to VLC) ----
+  // Players fetch their playlist with XHR or fetch; the first playlist this frame asks for is
+  // reported with the frame's own address (the Referer the stream's server expects).
+  var streamSent = false;
+  function noteRequest(u) {
+    try {
+      if (streamSent || typeof u !== 'string' && !(u instanceof URL)) return;
+      var abs = new URL(String(u), location.href).href;
+      if (!/^https?:/i.test(abs) || !/\.m3u8(\?|#|$)/i.test(abs)) return;
+      streamSent = true;
+      post(window.top, { t: 'stream', p: { url: abs, referer: location.href } });
+    } catch (e) {}
+  }
+  try {
+    var xhrOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, u) {
+      noteRequest(u);
+      return xhrOpen.apply(this, arguments);
+    };
+  } catch (e) {}
+  try {
+    var pageFetch = window.fetch;
+    if (pageFetch)
+      window.fetch = function (input) {
+        noteRequest(input && input.url ? input.url : input);
+        return pageFetch.apply(this, arguments);
+      };
+  } catch (e) {}
+
   // ---- 1. the stream ----
 
   function isFeature(v) {

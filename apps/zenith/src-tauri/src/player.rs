@@ -28,6 +28,33 @@ impl PlayerToken {
     }
 }
 
+/// What Zenith's window says it is on Linux. WebKitGTK calls itself Safari, so the servers' players
+/// hand their stream straight to the video element (Safari plays HLS itself); WebKitGTK doesn't, and
+/// the video loads forever. As Chrome on Linux, the players use hls.js (Media Source), which it does.
+pub const LINUX_USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+/// Linux: lets the servers' frames keep cookies and storage like any browser tab, and start video
+/// when Zenith's own Play is pressed. WebKitGTK refuses
+/// cookies to frames from other sites and limits their storage (tracking prevention); the servers'
+/// players run in such frames and need them to fetch the stream. The phone's player allows them too.
+#[cfg(target_os = "linux")]
+pub fn open_frames(window: &tauri::WebviewWindow) {
+    let _ = window.with_webview(|webview| {
+        use webkit2gtk::{CookieAcceptPolicy, CookieManagerExt, SettingsExt, WebViewExt, WebsiteDataManagerExt};
+        // Zenith's Play button is in Zenith's page, not in the server's frame: without this, WebKit
+        // won't start a video with sound on it (the phone's player turns the same rule off).
+        if let Some(settings) = WebViewExt::settings(&webview.inner()) {
+            settings.set_media_playback_requires_user_gesture(false);
+        }
+        if let Some(data) = webview.inner().website_data_manager() {
+            data.set_itp_enabled(false);
+            if let Some(cookies) = data.cookie_manager() {
+                cookies.set_accept_policy(CookieAcceptPolicy::Always);
+            }
+        }
+    });
+}
+
 /// Where Zenith's own page may go: its own files (and the dev server while developing).
 pub fn is_own_page(url: &Url) -> bool {
     url.scheme() == "tauri"

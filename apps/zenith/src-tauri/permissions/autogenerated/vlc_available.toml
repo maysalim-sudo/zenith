@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-vlc-available"
+description = "Enables the vlc_available command without any pre-configured scope."
+commands.allow = ["vlc_available"]
+
+[[permission]]
+identifier = "deny-vlc-available"
+description = "Denies the vlc_available command without any pre-configured scope."
+commands.deny = ["vlc_available"]
