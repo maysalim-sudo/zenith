@@ -32,9 +32,9 @@ export interface SkipStreak {
   at: number;
 }
 
-/** Double-taps on one side in a row add up (+10, +20…); the other side or a pause starts over. */
-export function nextSkip(prev: SkipStreak | null, side: 'left' | 'right', now: number): SkipStreak {
-  const step = side === 'left' ? -SKIP : SKIP;
+/** Double-taps on one side in a row add up (+10, +20…, by the skip length); the other side or a pause starts over. */
+export function nextSkip(prev: SkipStreak | null, side: 'left' | 'right', now: number, skip = SKIP): SkipStreak {
+  const step = side === 'left' ? -skip : skip;
   if (prev && prev.side === side && now - prev.at <= STREAK_MS) return { side, total: prev.total + step, at: now };
   return { side, total: step, at: now };
 }

@@ -1,0 +1,37 @@
+import { useEffect, useRef } from 'react';
+import { keyAction, type KeyAction } from './controls';
+
+/** Desktop: the player's keyboard shortcuts while it's open (never while typing in a field). */
+export function usePlayerKeys(on: boolean, handle: (action: KeyAction) => void) {
+  const latest = useRef(handle);
+  latest.current = handle;
+  useEffect(() => {
+    if (!on) return;
+    const listener = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const action = keyAction({ key: e.key, target: e.target as HTMLElement | null });
+      if (!action) return;
+      e.preventDefault();
+      latest.current(action);
+    };
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, [on]);
+}
+
+/** Desktop: the whole window fullscreen (F), or back. */
+export async function toggleWindowFullscreen() {
+  try {
+    const { isTauri } = await import('@tauri-apps/api/core');
+    if (isTauri()) {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      const w = getCurrentWindow();
+      await w.setFullscreen(!(await w.isFullscreen()));
+      return;
+    }
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    // Not allowed here: nothing happens.
+  }
+}

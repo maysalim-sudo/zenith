@@ -12,7 +12,13 @@ import { formatTimestamp } from '@/watch/lib/time';
 import { js, makeToken } from './bridge';
 import { PlayerSurface } from './PlayerSurface';
 import SeekBar from './SeekBar';
-import PlayerPanel, { type PanelTab } from './PlayerPanel';
+import PlayerMenu, { type MenuPage } from './PlayerMenu';
+import PlayerSettings, { type SettingsTab } from './PlayerSettings';
+import { INTRO_JUMP, menuRows, nextSubtitle, rememberedCommands, showSkipIntro, sleepDue, type KeyAction, type Sleep, type SleepMode } from './controls';
+import { parseCues } from './ownSubtitles';
+import { pickSubtitleFile } from './subtitleFile';
+import { toggleWindowFullscreen, usePlayerKeys } from './usePlayerKeys';
+import { Glass } from '@/ui/kit/Glass';
 import GestureLayer from './GestureLayer';
 import { fillScale } from './gestures';
 import { resetBrightness } from './device';
@@ -69,12 +75,10 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const [loading, setLoading] = useState(true);
   const [serverControls, setServerControls] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [sheet, setSheet] = useState<PanelTab | null>(null);
-  const [panelTab, setPanelTab] = useState<PanelTab>('server');
-  const openPanel = (tab: PanelTab) => {
-    setPanelTab(tab);
-    setSheet(tab);
-  };
+  // The gear menu (its page) and the All settings window (its tab).
+  const [menu, setMenu] = useState<MenuPage | null>(null);
+  const openMenu = (page: MenuPage) => setMenu(page);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Linux desktop: the stream's address, for "Play in VLC".
   const [stream, setStream] = useState<StreamSource | null>(null);
@@ -82,7 +86,17 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   useEffect(() => {
     void vlcAvailable().then(setCanVlc);
   }, []);
-  const { gestures } = usePlayerSettings();
+  const prefs = usePlayerSettings();
+  const { gestures } = prefs;
+  // For this video only: subtitle timing, the sleep timer, whether Skip intro was used.
+  const [delay, setDelay] = useState(0);
+  const [sleep, setSleep] = useState<Sleep>({ mode: 'off', startedAt: 0 });
+  const sleepRef = useRef(sleep);
+  sleepRef.current = sleep;
+  const [introUsed, setIntroUsed] = useState(false);
+  const remembered = useRef(false);
+  /** When the remembered volume and speed were sent (the next reports still show the old ones). */
+  const rememberedAt = useRef(0);
   // The screen lock (against stray touches) and the picture filling the screen.
   const [screenLocked, setScreenLocked] = useState(false);
   const [fill, setFill] = useState(false);
@@ -216,7 +230,22 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             const want = pickQuality(next.qualities, getWatchSettings().player.quality);
             if (want && want !== next.quality) send({ action: 'setQuality', quality: want });
           }
-          if (next.event === 'ended') callbacks.current.onEnded?.();
+          // Remembered volume and speed, once per video.
+          if (!remembered.current) {
+            remembered.current = true;
+            rememberedAt.current = Date.now();
+            const p = getWatchSettings().player;
+            if (p.remember) for (const c of rememberedCommands(p.remembered)) send(c);
+          }
+          if (next.event === 'ended') {
+            // The sleep timer's "after this episode": stop here, no next episode.
+            if (sleepDue(sleepRef.current, Date.now(), true)) {
+              setSleep({ mode: 'off', startedAt: 0 });
+              setNotice('Sleep timer: stopped.');
+              break;
+            }
+            callbacks.current.onEnded?.();
+          }
           break;
         }
         case 'problem':
@@ -243,6 +272,54 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
     }
   }, [fullscreen]);
   useEffect(() => () => resetBrightness(), []);
+
+  // The look follows the settings: picture fit, volume boost, subtitle look (sent again for each
+  // new stream, as a new server's page knows nothing of it).
+  useEffect(() => {
+    if (!ready) return;
+    send({ action: 'setFit', fit: prefs.fit });
+    send({ action: 'setBoost', gain: prefs.boost });
+    send({ action: 'setSubtitleStyle', style: { size: prefs.subtitleSize, colour: prefs.subtitleColour, box: prefs.subtitleBox, raise: prefs.subtitleRaise } });
+  }, [ready, prefs.fit, prefs.boost, prefs.subtitleSize, prefs.subtitleColour, prefs.subtitleBox, prefs.subtitleRaise, send]);
+  useEffect(() => {
+    if (ready) send({ action: 'setSubtitleDelay', seconds: delay });
+  }, [ready, delay, send]);
+
+  // Remember volume and speed as they change (once this video's remembered ones were applied).
+  const volume = state?.volume;
+  const rate = state?.rate;
+  useEffect(() => {
+    if (!remembered.current || volume === undefined || rate === undefined || Date.now() - rememberedAt.current < 3000) return;
+    const p = getWatchSettings().player;
+    if (!p.remember || (p.remembered?.volume === volume && p.remembered?.rate === rate)) return;
+    setPlayerSettings({ remembered: { volume, rate } });
+  }, [volume, rate]);
+
+  // The sleep timer's 30 and 60 minutes.
+  useEffect(() => {
+    if (sleep.mode !== '30' && sleep.mode !== '60') return;
+    const timer = setInterval(() => {
+      if (!sleepDue(sleepRef.current, Date.now(), false)) return;
+      send({ action: 'pause' });
+      setSleep({ mode: 'off', startedAt: 0 });
+      setNotice('Sleep timer: paused.');
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [sleep.mode, send]);
+
+  const openFile = () => {
+    setMenu(null);
+    pickSubtitleFile().then(
+      (file) => {
+        if (!file) return;
+        const cues = parseCues(file.text);
+        if (!cues.length) return setNotice('Zenith can’t read subtitles in that file.');
+        send({ action: 'addSubtitles', label: file.name.slice(0, 80), cues: cues.slice(0, 20000) });
+        setNotice(`Subtitles: ${file.name}`);
+      },
+      (e: unknown) => setNotice(e instanceof Error ? e.message : String(e))
+    );
+  };
 
   const wrongRef = useRef(false);
   const runtimeRef = useRef(media.runtime);
@@ -286,6 +363,35 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   };
 
   const ownControls = ready && !serverControls;
+
+  // Desktop keys (none while a field has focus; Esc closes the menu or window first).
+  usePlayerKeys(true, (action: KeyAction) => {
+    if (action === 'close') {
+      if (settingsTab) return setSettingsTab(null);
+      if (menu) return setMenu(null);
+      return;
+    }
+    if (action === 'fullscreen') return void toggleWindowFullscreen();
+    if (action === 'next') return onNext?.();
+    if (!ready) return;
+    showControls();
+    switch (action) {
+      case 'toggle':
+        return send({ action: 'toggle' });
+      case 'back':
+        return send({ action: 'seekBy', delta: -prefs.skipSeconds });
+      case 'forward':
+        return send({ action: 'seekBy', delta: prefs.skipSeconds });
+      case 'volUp':
+        return send({ action: 'setVolume', volume: Math.min(1, Math.round(((state?.volume ?? 1) + 0.1) * 10) / 10) });
+      case 'volDown':
+        return send({ action: 'setVolume', volume: Math.max(0, Math.round(((state?.volume ?? 1) - 0.1) * 10) / 10) });
+      case 'mute':
+        return send({ action: 'setMuted', muted: !state?.muted });
+      case 'subtitle':
+        return send({ action: 'setTrack', index: nextSubtitle(state?.tracks.length ?? 0, state?.track ?? -1) });
+    }
+  });
   const time = scrubTime ?? state?.time ?? 0;
   const duration = state?.duration ?? 0;
 
@@ -323,6 +429,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         <GestureLayer
           fullscreen={fullscreen}
           gestures={gestures}
+          skipSeconds={prefs.skipSeconds}
           locked={screenLocked}
           onTap={() => (controlsVisible && playing ? setControlsVisible(false) : showControls())}
           onSkip={(seconds) => {
@@ -374,11 +481,11 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
           )}
           <View style={{ flex: 1 }} />
           {serverControls && (
-            <IconButton onPress={() => openPanel('more')} label="Player settings">
-              <Icon name="options-outline" color={chrome.white} size={18} />
+            <IconButton onPress={() => openMenu('root')} label="Player menu">
+              <Icon name="settings-outline" color={chrome.white} size={18} />
             </IconButton>
           )}
-          <Pressable onPress={() => openPanel('server')} style={styles.serverPill}>
+          <Pressable onPress={() => openMenu('server')} style={styles.serverPill}>
             <Icon name="server-outline" color={chrome.white} size={14} />
             <Text style={styles.serverText}>{provider.name}</Text>
           </Pressable>
@@ -405,14 +512,14 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
                 </Text>
               )}
             </View>
-            <Pressable onPress={() => openPanel('server')} style={styles.serverPill}>
+            <Pressable onPress={() => openMenu('server')} style={styles.serverPill}>
               <Icon name="server-outline" color={chrome.white} size={14} />
               <Text style={styles.serverText}>{provider.name}</Text>
             </Pressable>
           </View>
 
           <View style={styles.middleRow} pointerEvents="box-none">
-            <IconButton big onPress={() => send({ action: 'seekBy', delta: -10 })} label="Back 10 seconds">
+            <IconButton big onPress={() => send({ action: 'seekBy', delta: -prefs.skipSeconds })} label={`Back ${prefs.skipSeconds} seconds`}>
               <Icon name="arrow-undo" color={chrome.white} size={26} />
             </IconButton>
             <View>
@@ -422,7 +529,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
               {/* Loading shows under the button, not instead of it. */}
               {state?.buffering && <ActivityIndicator color={chrome.white} size="small" style={styles.buffering} />}
             </View>
-            <IconButton big onPress={() => send({ action: 'seekBy', delta: 10 })} label="Forward 10 seconds">
+            <IconButton big onPress={() => send({ action: 'seekBy', delta: prefs.skipSeconds })} label={`Forward ${prefs.skipSeconds} seconds`}>
               <Icon name="arrow-redo" color={chrome.white} size={26} />
             </IconButton>
           </View>
@@ -444,15 +551,12 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             />
             <View style={styles.buttonsRow}>
               {(state?.tracks.length ?? 0) > 0 && (
-                <IconButton onPress={() => openPanel('subtitles')} label="Subtitles">
+                <IconButton onPress={() => openMenu('subtitles')} label="Subtitles">
                   <Icon name="logo-closed-captioning" color={state && state.track >= 0 ? t.c.accent : chrome.white} size={20} />
                 </IconButton>
               )}
-              <IconButton onPress={() => openPanel('speed')} label="Speed">
-                <Icon name="speedometer-outline" color={chrome.white} size={20} />
-              </IconButton>
-              <IconButton onPress={() => openPanel('more')} label="Player settings">
-                <Icon name="options-outline" color={chrome.white} size={20} />
+              <IconButton onPress={() => openMenu('root')} label="Player menu">
+                <Icon name="settings-outline" color={chrome.white} size={20} />
               </IconButton>
               <IconButton
                 onPress={() => {
@@ -485,13 +589,32 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         </View>
       )}
 
-      <PlayerPanel
-        open={sheet !== null}
-        tab={panelTab}
-        fullscreen={fullscreen}
-        onTab={setPanelTab}
-        onClose={() => setSheet(null)}
+      {/* Skip intro: a glass pill over the picture in an episode's first minutes. */}
+      {ownControls && !screenLocked && showSkipIntro({ isEpisode: media.type === 'tv', time: state?.time ?? 0, used: introUsed, enabled: prefs.skipIntro }) && (
+        <View style={styles.skipIntroWrap} pointerEvents="box-none">
+          <Pressable
+            onPress={() => {
+              setIntroUsed(true);
+              send({ action: 'seekBy', delta: INTRO_JUMP });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Skip intro"
+          >
+            <Glass raised radius={t.radius.pill} style={styles.skipIntro}>
+              <Text style={styles.skipIntroText}>Skip intro</Text>
+              <Icon name="play-skip-forward" color={chrome.white} size={14} />
+            </Glass>
+          </Pressable>
+        </View>
+      )}
+
+      <PlayerMenu
+        open={menu !== null}
+        page={menu ?? 'root'}
+        onPage={setMenu}
+        onClose={() => setMenu(null)}
         data={{
+          rows: menuRows({ state, s: prefs, server: provider.name, sleep: sleep.mode }),
           servers: PROVIDERS.map((p, i) => ({ name: p.name, selected: i === providerIndex })),
           tracks: (state?.tracks ?? []).map((t, i) => ({
             label: t.label || t.language || `Track ${i + 1}`,
@@ -503,21 +626,49 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
           quality: state?.quality ?? 'auto',
           speeds: SPEEDS,
           rate: state?.rate ?? 1,
-          serverControls,
-          gestures,
+          fit: prefs.fit,
+          boost: prefs.boost,
+          sleep: sleep.mode,
+          subtitleSize: prefs.subtitleSize,
+          delay,
         }}
         actions={{
           pickServer: (i) => {
-            setSheet(null);
+            setMenu(null);
             pickServer(i);
           },
           pickTrack: (i) => send({ action: 'setTrack', index: i }),
           pickQuality: (quality) => send({ action: 'setQuality', quality }),
           pickSpeed: (rate) => send({ action: 'setRate', rate }),
+          setFit: (fit) => setPlayerSettings({ fit }),
+          setBoost: (boost) => setPlayerSettings({ boost }),
+          setSleep: (mode: SleepMode) => setSleep({ mode, startedAt: Date.now() }),
+          setSubtitleSize: (subtitleSize) => setPlayerSettings({ subtitleSize }),
+          setDelay: (seconds) => setDelay(Math.max(-10, Math.min(10, Math.round(seconds * 2) / 2))),
+          openFile,
+          openSettings: () => {
+            setMenu(null);
+            setSettingsTab('playback');
+          },
+        }}
+      />
+
+      <PlayerSettings
+        open={settingsTab !== null}
+        tab={settingsTab ?? 'playback'}
+        onTab={setSettingsTab}
+        onClose={() => setSettingsTab(null)}
+        server={{
+          servers: PROVIDERS.map((p, i) => ({ name: p.name, selected: i === providerIndex })),
+          pickServer: (i) => {
+            setSettingsTab(null);
+            pickServer(i);
+          },
+          serverControls,
           setServerControls: (on) => {
             if (on !== serverControls) toggleServerControls();
           },
-          setGestures: (on) => setPlayerSettings({ gestures: on }),
+          canBoost: !!state?.ownVideo,
         }}
       />
     </View>
@@ -574,5 +725,8 @@ const useStyles = makeStyles((t) =>
   unlock: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.c.accent, paddingHorizontal: 16, height: 40, borderRadius: t.radius.pill },
   unlockText: { color: chrome.black, ...t.text.meta },
   noticeText: { color: chrome.white, ...t.text.caption, textAlign: 'center' },
+  skipIntroWrap: { position: 'absolute', right: t.space.lg, bottom: 96 },
+  skipIntro: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, height: t.size.touch, paddingHorizontal: t.space.lg },
+  skipIntroText: { color: chrome.white, ...t.text.label },
 })
 );

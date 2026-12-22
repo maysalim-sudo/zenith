@@ -65,3 +65,11 @@ test('brightness swipes run on the curve eyes see, and come back exactly', () =>
   assert.equal(toPerceived(-1), 0);
   assert.equal(fromPerceived(2), 1);
 });
+
+test('double-tap uses the skip length', () => {
+  const a = nextSkip(null, 'right', 0, 15);
+  assert.equal(a.total, 15);
+  assert.equal(nextSkip(a, 'right', 300, 15).total, 30);
+  assert.equal(nextSkip(null, 'left', 0, 30).total, -30);
+  assert.equal(nextSkip(null, 'left', 0).total, -10);
+});

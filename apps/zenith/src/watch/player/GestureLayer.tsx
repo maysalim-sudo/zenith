@@ -25,8 +25,11 @@ export default function GestureLayer({
   onSkip,
   onFullscreen,
   onZoom,
+  skipSeconds = 10,
 }: {
   fullscreen: boolean;
+  /** Seconds a double-tap skips (the Skip length setting). */
+  skipSeconds?: number;
   /** Double-tap, every swipe and the pinch (the "Gestures" switch); a tap always works. */
   gestures: boolean;
   /** The screen lock: only a tap (which shows the unlock button) gets through. */
@@ -58,7 +61,7 @@ export default function GestureLayer({
   const tick = () => void Haptics.selectionAsync().catch(() => {});
 
   const skip = (side: 'left' | 'right') => {
-    const next = nextSkip(streak.current, side, Date.now());
+    const next = nextSkip(streak.current, side, Date.now(), skipSeconds);
     if (!onSkip(side === 'left' ? -10 : 10)) {
       streak.current = null;
       return;

@@ -11,6 +11,8 @@
     "allow-pass-site",
     "allow-player-token",
     "allow-vlc-available",
-    "allow-open-in-vlc"
+    "allow-open-in-vlc",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-is-fullscreen"
   ]
 }
