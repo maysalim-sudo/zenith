@@ -83,6 +83,11 @@
         if (stream) toApp('stream', stream);
         break;
       }
+      case 'subs': {
+        var subs = exports.checkSubs(m.p);
+        if (subs && subs.list.length) toApp('subs', subs);
+        break;
+      }
     }
   });
 

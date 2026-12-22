@@ -95,7 +95,39 @@ export function checkStream(input: unknown): StreamSource | null {
   return { url: input.url, referer: input.referer };
 }
 
-export type AppMessage = { c: 'state'; p: PlayerState | null } | { c: 'problem' } | { c: 'load' } | { c: 'stream'; p: StreamSource };
+/** A subtitle file a frame found (Linux desktop: Zenith's own video shows it). */
+export interface SubtitleSource {
+  url: string;
+  label: string;
+  language?: string;
+}
+
+/** The subtitle files a frame found, with its address (the Referer their server expects). */
+export interface SubtitleList {
+  referer: string;
+  list: SubtitleSource[];
+}
+
+/** A frame's subtitle list, cleaned: web addresses only, short labels, at most MAX_TRACKS. */
+export function checkSubs(input: unknown): SubtitleList | null {
+  if (!isObject(input) || !webAddress(input.referer) || !Array.isArray(input.list)) return null;
+  const list: SubtitleSource[] = [];
+  for (const s of input.list) {
+    if (list.length >= MAX_TRACKS) break;
+    if (!isObject(s) || !webAddress(s.url) || typeof s.label !== 'string') continue;
+    const clean: SubtitleSource = { url: s.url, label: s.label.slice(0, LABEL_MAX) };
+    if (typeof s.language === 'string' && s.language) clean.language = s.language.slice(0, LANGUAGE_MAX);
+    list.push(clean);
+  }
+  return { referer: input.referer, list };
+}
+
+export type AppMessage =
+  | { c: 'state'; p: PlayerState | null }
+  | { c: 'problem' }
+  | { c: 'load' }
+  | { c: 'stream'; p: StreamSource }
+  | { c: 'subs'; p: SubtitleList };
 
 /**
  * A message reaching the app's WebView handler. On Android every frame can
@@ -123,6 +155,10 @@ export function checkAppMessage(data: unknown, origin: unknown): AppMessage | nu
   if (message.c === 'stream') {
     const stream = checkStream(message.p);
     return stream ? { c: 'stream', p: stream } : null;
+  }
+  if (message.c === 'subs') {
+    const subs = checkSubs(message.p);
+    return subs ? { c: 'subs', p: subs } : null;
   }
   if (message.c !== 'state') return null;
   if (message.p === null) return { c: 'state', p: null };

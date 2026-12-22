@@ -27,6 +27,13 @@ test("the own video's report passes the player's own checks", () => {
   assert.equal(s.track, -1);
 });
 
+test("the own video's subtitle tracks are reported with the one showing", () => {
+  const s = ownState(video(), [], 'auto', { list: [{ label: 'Español' }, { label: 'English', language: 'en' }], showing: 1 });
+  assert.deepEqual(checkState(s), s);
+  assert.equal(s.tracks.length, 2);
+  assert.equal(s.track, 1);
+});
+
 test('waiting for data while playing counts as buffering; paused does not', () => {
   assert.equal(ownState(video({ readyState: 2 }), [], 'auto').buffering, true);
   assert.equal(ownState(video({ readyState: 2, paused: true }), [], 'auto').buffering, false);

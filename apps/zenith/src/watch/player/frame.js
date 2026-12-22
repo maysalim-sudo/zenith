@@ -7,7 +7,8 @@
 //   4. hides the server's own controls on request (and restores them),
 //   5. starts playback on its own when the app asks (Next episode),
 //   6. says so when a server can't play the title,
-//   7. finds the qualities the server's player has, and switches between them.
+//   7. finds the qualities the server's player has, and switches between them,
+//   8. finds the subtitle files the server knows about (Linux desktop: Zenith's own video shows them).
 // Everything goes to the top frame (wrapper.html) over postMessage, tagged
 // with this player's token; protocol.ts checks it there.
 (function () {
@@ -85,10 +86,55 @@
       post(window.top, { t: 'stream', p: { url: abs, referer: location.href } });
     } catch (e) {}
   }
+
+  // ---- 8. subtitle files: in the server's own answers (JSON), or asked for by address ----
+  // (subtitleFind.ts, compiled in by scripts/frame.mjs)
+  var subtitleFind = (function () {
+    var exports = {};
+    /*__SUBTITLE_FIND__*/
+    return exports;
+  })();
+  var subtitles = [];
+  var subtitleSeen = {};
+  var MAX_ANSWER = 2000000;
+  function addSubtitles(found) {
+    var added = false;
+    for (var i = 0; i < found.length && subtitles.length < 50; i++) {
+      if (subtitleSeen[found[i].url]) continue;
+      subtitleSeen[found[i].url] = true;
+      subtitles.push(found[i]);
+      added = true;
+    }
+    if (added) post(window.top, { t: 'subs', p: { referer: location.href, list: subtitles } });
+  }
+  function noteAnswer(text, u) {
+    try {
+      if (typeof text !== 'string' || text.length > MAX_ANSWER || !/^\s*[\[{]/.test(text)) return;
+      if (!/vtt|srt|subtit|caption|track/i.test(text)) return;
+      addSubtitles(subtitleFind.subtitlesIn(JSON.parse(text), new URL(String(u), location.href).href));
+    } catch (e) {}
+  }
+  function noteSubtitleRequest(u) {
+    try {
+      var found = subtitleFind.subtitleFromAddress(String(u), location.href);
+      if (found) addSubtitles([found]);
+    } catch (e) {}
+  }
+
   try {
     var xhrOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (method, u) {
       noteRequest(u);
+      noteSubtitleRequest(u);
+      var xhr = this;
+      try {
+        xhr.addEventListener('load', function () {
+          try {
+            if (xhr.responseType === '' || xhr.responseType === 'text') noteAnswer(xhr.responseText, u);
+            else if (xhr.responseType === 'json' && xhr.response) noteAnswer(JSON.stringify(xhr.response), u);
+          } catch (e) {}
+        });
+      } catch (e) {}
       return xhrOpen.apply(this, arguments);
     };
   } catch (e) {}
@@ -96,8 +142,23 @@
     var pageFetch = window.fetch;
     if (pageFetch)
       window.fetch = function (input) {
-        noteRequest(input && input.url ? input.url : input);
-        return pageFetch.apply(this, arguments);
+        var u = input && input.url ? input.url : input;
+        noteRequest(u);
+        noteSubtitleRequest(u);
+        var answer = pageFetch.apply(this, arguments);
+        try {
+          answer.then(function (r) {
+            try {
+              var type = (r.headers.get('content-type') || '').toLowerCase();
+              var size = Number(r.headers.get('content-length') || 0);
+              if (type.indexOf('json') < 0 || size > MAX_ANSWER) return;
+              r.clone().text().then(function (text) {
+                noteAnswer(text, r.url || u);
+              }, function () {});
+            } catch (e) {}
+          }, function () {});
+        } catch (e) {}
+        return answer;
       };
   } catch (e) {}
 

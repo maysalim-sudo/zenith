@@ -69,6 +69,12 @@ pub fn run() {
             if std::env::var("ZENITH_DEV_FRAME_DEBUG").is_ok() {
                 frame_script.push_str(r#";(function(){if(window===window.top)return;var up=function(k,v){try{window.top.postMessage({zdbg:1,k:k,v:String(v).slice(0,160),h:location.host},'*')}catch(e){}};up('frame','secure='+window.isSecureContext+' subtle='+!!(window.crypto&&crypto.subtle)+' MSE='+(typeof MediaSource));window.addEventListener('error',function(e){up('error',e.message)});window.addEventListener('unhandledrejection',function(e){up('reject',e.reason&&e.reason.message||e.reason)});var ce=console.error;console.error=function(){up('console',Array.prototype.join.call(arguments,' '));return ce.apply(console,arguments)};var tries=0;setInterval(function(){var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++){var v=vs[i];var b=v.buffered.length?v.buffered.end(v.buffered.length-1).toFixed(1):'-';up('video','rs='+v.readyState+' ns='+v.networkState+' paused='+v.paused+' t='+v.currentTime.toFixed(1)+' d='+(v.duration||0).toFixed(0)+' buf='+b+' err='+(v.error?v.error.code+':'+v.error.message:'-')+' muted='+v.muted+' src='+String(v.currentSrc).slice(0,40));if(v.duration>300&&v.paused&&tries<2){tries++;v.muted=true;v.play().then(function(){up('play','ok')},function(e){up('play','refused '+e.name+': '+e.message)})}}},5000);})();"#);
             }
+            // Development only: ZENITH_DEV_FRAME_SCRIPT=file.js adds that script to every frame.
+            #[cfg(debug_assertions)]
+            if let Some(extra) = std::env::var("ZENITH_DEV_FRAME_SCRIPT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
+                frame_script.push_str(";\n");
+                frame_script.push_str(&extra);
+            }
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
             #[cfg(target_os = "linux")]
             let builder = builder.user_agent(player::LINUX_USER_AGENT);

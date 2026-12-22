@@ -6,7 +6,7 @@ import { js, makeToken, wrapperFor, WRAPPER_BASE_URL } from './bridge';
 import type { PlayerSurfaceProps } from './PlayerSurface';
 import { chrome } from './chrome';
 import { OwnVideo } from './ownVideo.web';
-import { checkAppMessage, checkCommand, type StreamSource } from './protocol';
+import { checkAppMessage, checkCommand, type StreamSource, type SubtitleList } from './protocol';
 
 // The desktop app's player surface. On the phone the wrapper page (wrapper.html) is the WebView's
 // top frame; here Zenith's own page is the top frame, so the wrapper's script runs in it, once per
@@ -31,6 +31,8 @@ let box: HTMLElement | null = null;
 let own: OwnVideo | null = null;
 /** The stream that couldn't play in the own video (until the next page loads). */
 let ownFailed = false;
+/** The subtitle files the server's frames found for this page (they often come before the stream). */
+let subtitles: SubtitleList[] = [];
 
 type Wrapper = { __zpCommand?: (command: unknown) => void; __zpLoad?: (url: string) => void };
 let frameCommand: Wrapper['__zpCommand'];
@@ -57,12 +59,18 @@ function startOwn(source: StreamSource) {
       deliver?.(JSON.stringify({ c: 'stream', p: source }));
     }
   );
+  for (const s of subtitles) own.addSubtitles(s);
 }
 
 /** A message from the wrapper (the frame's player) on its way to the screen. */
 function fromFrame(data: string) {
   if (playsOwn()) {
     const message = checkAppMessage(data, WRAPPER_BASE_URL);
+    if (message?.c === 'subs') {
+      subtitles.push(message.p);
+      own?.addSubtitles(message.p);
+      return;
+    }
     // While the own video plays, it alone speaks for the player.
     if (own && message?.c !== 'load') return;
     if (message?.c === 'stream' && !ownFailed) return startOwn(message.p);
@@ -100,6 +108,7 @@ function install(): Promise<void> {
       w.__zpLoad = (url) => {
         stopOwn();
         ownFailed = false;
+        subtitles = [];
         frameLoad?.(url);
       };
     })();

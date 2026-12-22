@@ -1,12 +1,12 @@
 //! The player on the desktop: Zenith's in-frame script (src/watch/player/frame.js, the phone's
-//! own) goes into every frame of the main window with this session's token, server pop-ups are
+//! own, as scripts/frame.mjs builds it: frame.generated.js) goes into every frame of the main window with this session's token, server pop-ups are
 //! refused, and Zenith's page can't be sent elsewhere by a server's page.
 
 use std::hash::{BuildHasher, Hasher};
 
 use tauri::Url;
 
-const FRAME_JS: &str = include_str!("../../src/watch/player/frame.js");
+const FRAME_JS: &str = include_str!("../../src/watch/player/frame.generated.js");
 
 /// The token frames and the page's player check on every message (fresh each launch).
 pub struct PlayerToken(pub String);

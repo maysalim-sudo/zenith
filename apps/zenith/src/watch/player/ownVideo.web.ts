@@ -2,8 +2,17 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import Hls from 'hls.js';
 import { chrome } from './chrome';
 import { levelFor, ownState, proxied, qualityList } from './ownStream';
-import type { StreamSource } from './protocol';
+import { decodeSubtitle, parseCues, trackList } from './ownSubtitles';
+import type { StreamSource, SubtitleList } from './protocol';
 import type { PlayerCommand } from './types';
+
+/** A server's subtitle file added as a track of the own video; read when first shown. */
+interface Added {
+  url: string;
+  referer: string;
+  hint: string;
+  state: 'waiting' | 'loading' | 'loaded' | 'failed';
+}
 
 const EVENTS = ['play', 'pause', 'playing', 'waiting', 'timeupdate', 'durationchange', 'progress', 'ratechange', 'volumechange', 'seeked', 'ended'];
 
@@ -20,6 +29,9 @@ export class OwnVideo {
   private quality = 'auto';
   private stopped = false;
   private recovered = false;
+  /** The server's subtitle files, by address, and the tracks they became. */
+  private added = new Map<string, TextTrack>();
+  private files = new Map<TextTrack, Added>();
 
   constructor(
     box: HTMLElement,
@@ -58,6 +70,62 @@ export class OwnVideo {
     this.hls.loadSource(source.url);
     this.hls.attachMedia(v);
     for (const e of EVENTS) v.addEventListener(e, this.send);
+    // Tracks hls.js finds in the stream, and those shown or hidden.
+    v.textTracks.addEventListener('addtrack', this.send);
+    v.textTracks.addEventListener('change', this.send);
+  }
+
+  /** The server's subtitle files, as tracks of the video (each read when first shown). */
+  addSubtitles(subs: SubtitleList) {
+    if (this.stopped) return;
+    for (const s of subs.list) {
+      if (this.added.has(s.url)) continue;
+      const track = this.video.addTextTrack('subtitles', s.label, s.language ?? '');
+      track.mode = 'disabled';
+      this.added.set(s.url, track);
+      this.files.set(track, { url: s.url, referer: subs.referer, hint: `${s.label} ${s.language ?? ''}`, state: 'waiting' });
+    }
+    this.send();
+  }
+
+  private subtitleTracks(): TextTrack[] {
+    return Array.from(this.video.textTracks).filter((t) => t.kind === 'subtitles' || t.kind === 'captions');
+  }
+
+  private setTrack(index: number) {
+    this.subtitleTracks().forEach((t, i) => {
+      t.mode = i === index ? 'showing' : 'disabled';
+      if (i === index) this.read(t);
+    });
+    this.send();
+  }
+
+  /** Reads a server's subtitle file into its track, through the same proxy as the stream. */
+  private read(track: TextTrack) {
+    const file = this.files.get(track);
+    if (!file || file.state !== 'waiting') return;
+    file.state = 'loading';
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', proxied(convertFileSrc, file.url, file.referer), true);
+    xhr.responseType = 'arraybuffer';
+    xhr.timeout = 30000;
+    const failed = () => {
+      file.state = 'failed';
+    };
+    xhr.onerror = failed;
+    xhr.ontimeout = failed;
+    xhr.onload = () => {
+      if (this.stopped) return;
+      if (xhr.status < 200 || xhr.status >= 300) return failed();
+      try {
+        const cues = parseCues(decodeSubtitle(new Uint8Array(xhr.response as ArrayBuffer), file.hint));
+        for (const c of cues) track.addCue(new VTTCue(c.start, c.end, c.text));
+        file.state = cues.length ? 'loaded' : 'failed';
+      } catch {
+        failed();
+      }
+    };
+    xhr.send();
   }
 
   private send = () => {
@@ -77,7 +145,8 @@ export class OwnVideo {
         muted: v.muted,
       },
       qualityList(this.heights),
-      this.quality
+      this.quality,
+      trackList(this.subtitleTracks().map((t) => ({ kind: t.kind, label: t.label, language: t.language, mode: t.mode })))
     );
     this.report(JSON.stringify({ c: 'state', p: state }));
   };
@@ -119,8 +188,10 @@ export class OwnVideo {
         this.send();
         break;
       case 'setTrack':
+        this.setTrack(c.index);
+        break;
       case 'clean':
-        // No subtitle tracks in the stream itself; nothing of the server's page to clean.
+        // Nothing of the server's page to clean.
         break;
     }
   }
@@ -128,6 +199,8 @@ export class OwnVideo {
   stop() {
     this.stopped = true;
     for (const e of EVENTS) this.video.removeEventListener(e, this.send);
+    this.video.textTracks.removeEventListener('addtrack', this.send);
+    this.video.textTracks.removeEventListener('change', this.send);
     this.hls.destroy();
     this.video.remove();
   }

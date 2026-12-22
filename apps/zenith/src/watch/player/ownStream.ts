@@ -1,4 +1,4 @@
-import type { PlayerState } from './types';
+import type { PlayerState, Track } from './types';
 
 // Linux desktop: WebKitGTK won't start a video inside a server's frame, so Zenith plays the found
 // stream in a video element of its own (OwnStream in PlayerSurface.web.tsx) and reports it to the
@@ -24,7 +24,7 @@ const seconds = (n: number) => (Number.isFinite(n) ? Math.min(Math.max(n, 0), MA
 const clamp = (n: number, min: number, max: number) => (Number.isFinite(n) ? Math.min(Math.max(n, min), max) : min);
 
 /** The video as a player report (the same shape and limits as a frame's, see protocol.ts). */
-export function ownState(v: VideoSnapshot, qualities: string[], quality: string): PlayerState {
+export function ownState(v: VideoSnapshot, qualities: string[], quality: string, tracks: { list: Track[]; showing: number } = { list: [], showing: -1 }): PlayerState {
   return {
     event: v.ended ? 'ended' : 'state',
     playing: !v.paused && !v.ended,
@@ -36,8 +36,8 @@ export function ownState(v: VideoSnapshot, qualities: string[], quality: string)
     rate: clamp(v.playbackRate, 0.25, 4),
     volume: clamp(v.volume, 0, 1),
     muted: v.muted,
-    tracks: [],
-    track: -1,
+    tracks: tracks.list,
+    track: tracks.showing,
     qualities,
     quality: qualities.includes(quality) ? quality : 'auto',
   };
