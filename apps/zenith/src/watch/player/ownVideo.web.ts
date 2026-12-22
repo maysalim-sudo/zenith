@@ -1,6 +1,7 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import Hls from 'hls.js';
 import { chrome } from './chrome';
+import { createLooks } from './looks';
 import { levelFor, ownState, proxied, qualityList } from './ownStream';
 import { decodeSubtitle, parseCues, trackList } from './ownSubtitles';
 import type { StreamSource, SubtitleList } from './protocol';
@@ -32,6 +33,11 @@ export class OwnVideo {
   /** The server's subtitle files, by address, and the tracks they became. */
   private added = new Map<string, TextTrack>();
   private files = new Map<TextTrack, Added>();
+  /** Picture fit, subtitle look and timing, opened files: the same code the server's frame runs. */
+  private looks = createLooks(document, 'zp-own-cue', (start, end, text) => new VTTCue(start, end, text));
+  private lastLooks = 0;
+  /** Volume boost: Web Audio, made on the first boost above 100 %. */
+  private audio: { context: AudioContext; gain: GainNode } | null = null;
 
   constructor(
     box: HTMLElement,
@@ -131,6 +137,11 @@ export class OwnVideo {
   private send = () => {
     if (this.stopped) return;
     const v = this.video;
+    // Lines added since (a file being read, hls.js's own) get the timing and look, once a second.
+    if (Date.now() - this.lastLooks > 1000) {
+      this.lastLooks = Date.now();
+      this.looks.apply(v as never);
+    }
     const b = v.buffered;
     const state = ownState(
       {
@@ -193,11 +204,45 @@ export class OwnVideo {
       case 'clean':
         // Nothing of the server's page to clean.
         break;
+      case 'setFit':
+        this.looks.setFit(v as never, c.fit);
+        break;
+      case 'setSubtitleStyle':
+        this.looks.setStyle(v as never, c.style);
+        break;
+      case 'setSubtitleDelay':
+        this.looks.setDelay(v as never, c.seconds);
+        break;
+      case 'addSubtitles': {
+        const at = this.looks.add(v as never, c.label, c.cues);
+        if (at >= 0) this.setTrack(at);
+        break;
+      }
+      case 'setBoost':
+        this.boost(c.gain);
+        break;
     }
+  }
+
+  private boost(gain: number) {
+    if (!this.audio) {
+      if (gain <= 1) return;
+      try {
+        const context = new AudioContext();
+        const node = context.createGain();
+        context.createMediaElementSource(this.video).connect(node).connect(context.destination);
+        this.audio = { context, gain: node };
+      } catch {
+        return;
+      }
+    }
+    this.audio.gain.gain.value = gain;
+    void this.audio.context.resume().catch(() => {});
   }
 
   stop() {
     this.stopped = true;
+    void this.audio?.context.close().catch(() => {});
     for (const e of EVENTS) this.video.removeEventListener(e, this.send);
     this.video.textTracks.removeEventListener('addtrack', this.send);
     this.video.textTracks.removeEventListener('change', this.send);

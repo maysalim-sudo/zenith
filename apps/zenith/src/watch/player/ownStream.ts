@@ -40,6 +40,7 @@ export function ownState(v: VideoSnapshot, qualities: string[], quality: string,
     track: tracks.showing,
     qualities,
     quality: qualities.includes(quality) ? quality : 'auto',
+    ownVideo: true,
   };
 }
 

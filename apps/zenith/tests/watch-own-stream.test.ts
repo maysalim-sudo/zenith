@@ -25,6 +25,7 @@ test("the own video's report passes the player's own checks", () => {
   assert.equal(s.quality, '720p');
   assert.deepEqual(s.tracks, []);
   assert.equal(s.track, -1);
+  assert.equal(s.ownVideo, true);
 });
 
 test("the own video's subtitle tracks are reported with the one showing", () => {
