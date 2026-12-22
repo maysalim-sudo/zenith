@@ -1,4 +1,5 @@
 import React from 'react';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/ui/kit/Glass';
@@ -99,7 +100,9 @@ export default function PlayerSettings({
 
   const content = (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-      <Body tab={tab} server={server} />
+      <Animated.View key={tab} entering={FadeIn.duration(180)} style={{ gap: t.space.lg }}>
+        <Body tab={tab} server={server} />
+      </Animated.View>
     </ScrollView>
   );
 

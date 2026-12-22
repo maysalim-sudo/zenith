@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import Animated, { FadeIn, FadeInLeft, FadeInRight, ZoomIn } from 'react-native-reanimated';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/ui/kit/Glass';
@@ -6,7 +7,7 @@ import { Icon, type IconName } from '@/ui/kit/Icon';
 import { Press } from '@/ui/kit/Press';
 import { Segmented } from '@/ui/kit/Segmented';
 import { Txt } from '@/ui/kit/Text';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { ease, makeStyles, useTheme } from '@/ui/theme';
 import { SUBTITLE_SIZES, type SubtitleSize } from '@/watch/store/settingsModel';
 import { boostLabel, rateLabel, SLEEP_LABEL, type MenuKey, type SleepMode } from './controls';
 
@@ -89,11 +90,17 @@ export default function PlayerMenu({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width >= WIDE;
+  // A page slides in from the side it comes from: forward from the right, back from the left.
+  const last = useRef<MenuPage>(page);
+  const entering = last.current === page ? FadeIn.duration(160) : (page === 'root' ? FadeInLeft : FadeInRight).duration(220).easing(ease.out);
+  last.current = page;
   if (!open) return null;
 
   const body = (
     <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingVertical: t.space.xs }} bounces={false}>
-      {page === 'root' ? <Root data={data} onPage={onPage} onSettings={actions.openSettings} /> : <Page page={page} data={data} actions={actions} onBack={() => onPage('root')} />}
+      <Animated.View key={page} entering={entering}>
+        {page === 'root' ? <Root data={data} onPage={onPage} onSettings={actions.openSettings} /> : <Page page={page} data={data} actions={actions} onBack={() => onPage('root')} />}
+      </Animated.View>
     </ScrollView>
   );
 
@@ -143,7 +150,13 @@ function Root({ data, onPage, onSettings }: { data: MenuData; onPage: (p: MenuPa
 function Page({ page, data, actions, onBack }: { page: MenuKey; data: MenuData; actions: MenuActions; onBack: () => void }) {
   const t = useTheme();
   const styles = useStyles();
-  const pick = (selected: boolean) => (selected ? <Icon name="checkmark" size={t.size.icon.md} color={t.c.accent} /> : null);
+  // The check pops in on what you just picked.
+  const pick = (selected: boolean) =>
+    selected ? (
+      <Animated.View entering={ZoomIn.springify().damping(14).stiffness(260)}>
+        <Icon name="checkmark" size={t.size.icon.md} color={t.c.accent} />
+      </Animated.View>
+    ) : null;
   return (
     <View>
       <View style={styles.pageHead}>

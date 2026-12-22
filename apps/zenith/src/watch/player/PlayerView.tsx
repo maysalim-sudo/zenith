@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import type { WebViewRef } from '@/watch/player/bridge';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -17,7 +17,11 @@ import PlayerSettings, { type SettingsTab } from './PlayerSettings';
 import { INTRO_JUMP, menuRows, nextSubtitle, rememberedCommands, showSkipIntro, sleepDue, type KeyAction, type Sleep, type SleepMode } from './controls';
 import { parseCues } from './ownSubtitles';
 import { pickSubtitleFile } from './subtitleFile';
-import { toggleWindowFullscreen, usePlayerKeys } from './usePlayerKeys';
+import { toggleWindowFullscreen, useMouseWake, usePlayerKeys } from './usePlayerKeys';
+import VolumeSlider from './VolumeSlider';
+
+/** Desktop: play, skip and volume sit in the bar (a mouse); the phone keeps the big middle buttons. */
+const DESKTOP = Platform.OS === 'web';
 import { Glass } from '@/ui/kit/Glass';
 import GestureLayer from './GestureLayer';
 import { fillScale } from './gestures';
@@ -364,6 +368,9 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
 
   const ownControls = ready && !serverControls;
 
+  // Desktop: the mouse moving over the player shows its controls; the pointer hides with them.
+  useMouseWake(ownControls && !screenLocked, showControls, ownControls && playing && !controlsVisible && menu === null && settingsTab === null);
+
   // Desktop keys (none while a field has focus; Esc closes the menu or window first).
   usePlayerKeys(true, (action: KeyAction) => {
     if (action === 'close') {
@@ -518,6 +525,11 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             </Pressable>
           </View>
 
+          {DESKTOP ? (
+            <View style={styles.middleRow} pointerEvents="none">
+              {state?.buffering && <ActivityIndicator color={chrome.white} size="large" />}
+            </View>
+          ) : (
           <View style={styles.middleRow} pointerEvents="box-none">
             <IconButton big onPress={() => send({ action: 'seekBy', delta: -prefs.skipSeconds })} label={`Back ${prefs.skipSeconds} seconds`}>
               <Icon name="arrow-undo" color={chrome.white} size={26} />
@@ -533,6 +545,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
               <Icon name="arrow-redo" color={chrome.white} size={26} />
             </IconButton>
           </View>
+          )}
 
           <View style={styles.bottom} pointerEvents="box-none">
             <View style={styles.timeRow} pointerEvents="none">
@@ -550,6 +563,28 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
               onSeek={(t) => send({ action: 'seek', time: t })}
             />
             <View style={styles.buttonsRow}>
+              {DESKTOP && (
+                <>
+                  <IconButton onPress={() => send({ action: 'toggle' })} label={playing ? 'Pause' : 'Play'}>
+                    {playing ? <Icon name="pause" color={chrome.white} size={22} /> : <Icon name="play" color={chrome.white} size={22} />}
+                  </IconButton>
+                  <IconButton onPress={() => send({ action: 'seekBy', delta: -prefs.skipSeconds })} label={`Back ${prefs.skipSeconds} seconds`}>
+                    <SkipIcon back seconds={prefs.skipSeconds} />
+                  </IconButton>
+                  <IconButton onPress={() => send({ action: 'seekBy', delta: prefs.skipSeconds })} label={`Forward ${prefs.skipSeconds} seconds`}>
+                    <SkipIcon seconds={prefs.skipSeconds} />
+                  </IconButton>
+                  <VolumeSlider
+                    volume={state?.volume ?? 1}
+                    muted={state?.muted ?? false}
+                    onChange={(volume) => {
+                      if (state?.muted && volume > 0) send({ action: 'setMuted', muted: false });
+                      send({ action: 'setVolume', volume });
+                    }}
+                    onMute={() => send({ action: 'setMuted', muted: !state?.muted })}
+                  />
+                </>
+              )}
               {(state?.tracks.length ?? 0) > 0 && (
                 <IconButton onPress={() => openMenu('subtitles')} label="Subtitles">
                   <Icon name="logo-closed-captioning" color={state && state.track >= 0 ? t.c.accent : chrome.white} size={20} />
@@ -675,6 +710,20 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   );
 });
 
+/** A skip button's picture: the curved arrow with its seconds on it. */
+function SkipIcon({ back, seconds }: { back?: boolean; seconds: number }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.skipIcon}>
+      {/* The circular arrow turns clockwise; mirrored, it goes back. */}
+      <View style={back ? { transform: [{ scaleX: -1 }] } : undefined}>
+        <Icon name="reload" color={chrome.white} size={26} />
+      </View>
+      <Text style={styles.skipNumber}>{seconds}</Text>
+    </View>
+  );
+}
+
 function IconButton({ children, onPress, label, big, huge }: { children: React.ReactNode; onPress: () => void; label: string; big?: boolean; huge?: boolean }) {
   const t = useTheme();
   const styles = useStyles();
@@ -725,6 +774,8 @@ const useStyles = makeStyles((t) =>
   unlock: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.c.accent, paddingHorizontal: 16, height: 40, borderRadius: t.radius.pill },
   unlockText: { color: chrome.black, ...t.text.meta },
   noticeText: { color: chrome.white, ...t.text.caption, textAlign: 'center' },
+  skipIcon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  skipNumber: { position: 'absolute', color: chrome.white, ...t.text.badge, fontVariant: ['tabular-nums'] },
   skipIntroWrap: { position: 'absolute', right: t.space.lg, bottom: 96 },
   skipIntro: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, height: t.size.touch, paddingHorizontal: t.space.lg },
   skipIntroText: { color: chrome.white, ...t.text.label },
