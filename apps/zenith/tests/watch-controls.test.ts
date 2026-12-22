@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkCommand } from '../src/watch/player/protocol.ts';
+import { DEFAULT_SETTINGS } from '../src/watch/store/settingsModel.ts';
+import { CUE_LINE_RAISED, INTRO_JUMP, cueCss, keyAction, menuRows, nextSubtitle, rememberedCommands, shifted, showSkipIntro, sleepDue } from '../src/watch/player/controls.ts';
+import type { PlayerState } from '../src/watch/player/types.ts';
+
+const style = { size: 'M', colour: 'white', box: true, raise: false } as const;
+
+test('subtitle look: size, colour and box', () => {
+  assert.match(cueCss(style), /font-size: 4\.5vh/);
+  assert.match(cueCss({ ...style, size: 'S' }), /font-size: 3\.5vh/);
+  assert.match(cueCss({ ...style, size: 'L' }), /font-size: 5\.5vh/);
+  assert.match(cueCss({ ...style, size: 'XL' }), /font-size: 7vh/);
+  assert.match(cueCss(style), /color: #FFFFFF/);
+  assert.match(cueCss({ ...style, colour: 'yellow' }), /color: #F6E05E/);
+  assert.match(cueCss({ ...style, colour: 'teal' }), /color: #4FD1C5/);
+  assert.match(cueCss({ ...style, colour: 'pink' }), /color: #FF8FB8/);
+  assert.match(cueCss(style), /background-color: rgba\(0,0,0,0\.6\)/);
+  const bare = cueCss({ ...style, box: false });
+  assert.match(bare, /background-color: transparent/);
+  assert.match(bare, /text-shadow/);
+  assert.equal(CUE_LINE_RAISED, -4);
+});
+
+test('timing moves lines from where the file put them, never before 0', () => {
+  assert.deepEqual(shifted({ start: 10, end: 12 }, 0.5), { start: 10.5, end: 12.5 });
+  assert.deepEqual(shifted({ start: 0.2, end: 1 }, -1), { start: 0, end: 0 });
+  const original = { start: 10, end: 12 };
+  shifted(original, 0.5);
+  assert.deepEqual(shifted(original, 1), { start: 11, end: 13 });
+});
+
+test('skip intro shows from 0:30 to 5:00 on episodes, until used', () => {
+  const on = { isEpisode: true, time: 30, used: false, enabled: true };
+  assert.equal(showSkipIntro(on), true);
+  assert.equal(showSkipIntro({ ...on, time: 300 }), true);
+  assert.equal(showSkipIntro({ ...on, time: 29 }), false);
+  assert.equal(showSkipIntro({ ...on, time: 301 }), false);
+  assert.equal(showSkipIntro({ ...on, used: true }), false);
+  assert.equal(showSkipIntro({ ...on, isEpisode: false }), false);
+  assert.equal(showSkipIntro({ ...on, enabled: false }), false);
+  assert.equal(INTRO_JUMP, 85);
+});
+
+test('sleep timer: after this episode, or after 30 or 60 minutes', () => {
+  assert.equal(sleepDue({ mode: 'episode', startedAt: 0 }, 1e9, false), false);
+  assert.equal(sleepDue({ mode: 'episode', startedAt: 0 }, 1e9, true), true);
+  assert.equal(sleepDue({ mode: '30', startedAt: 1000 }, 1000 + 30 * 60000 - 1, false), false);
+  assert.equal(sleepDue({ mode: '30', startedAt: 1000 }, 1000 + 30 * 60000, false), true);
+  assert.equal(sleepDue({ mode: '60', startedAt: 0 }, 60 * 60000, false), true);
+  assert.equal(sleepDue({ mode: 'off', startedAt: 0 }, 1e12, true), false);
+});
+
+test('keys, but never while typing', () => {
+  const k = (key: string, tagName = 'BODY', isContentEditable = false) => keyAction({ key, target: { tagName, isContentEditable } });
+  assert.equal(k(' '), 'toggle');
+  assert.equal(k('ArrowLeft'), 'back');
+  assert.equal(k('ArrowRight'), 'forward');
+  assert.equal(k('ArrowUp'), 'volUp');
+  assert.equal(k('ArrowDown'), 'volDown');
+  assert.equal(k('f'), 'fullscreen');
+  assert.equal(k('F'), 'fullscreen');
+  assert.equal(k('m'), 'mute');
+  assert.equal(k('c'), 'subtitle');
+  assert.equal(k('n'), 'next');
+  assert.equal(k('Escape'), 'close');
+  assert.equal(k('x'), null);
+  assert.equal(k(' ', 'INPUT'), null);
+  assert.equal(k('f', 'TEXTAREA'), null);
+  assert.equal(k('m', 'DIV', true), null);
+});
+
+test('C goes through the tracks, then off', () => {
+  assert.equal(nextSubtitle(2, -1), 0);
+  assert.equal(nextSubtitle(2, 0), 1);
+  assert.equal(nextSubtitle(2, 1), -1);
+  assert.equal(nextSubtitle(0, -1), -1);
+});
+
+test('remembered volume and speed become commands the player accepts', () => {
+  const cs = rememberedCommands({ volume: 0.4, rate: 1.5 });
+  assert.deepEqual(cs, [
+    { action: 'setVolume', volume: 0.4 },
+    { action: 'setRate', rate: 1.5 },
+  ]);
+  for (const c of cs) assert.deepEqual(checkCommand(c), c);
+  assert.deepEqual(rememberedCommands(null), []);
+});
+
+const state = (over: Partial<PlayerState> = {}): PlayerState => ({
+  event: 'state',
+  playing: true,
+  buffering: false,
+  time: 1,
+  duration: 100,
+  buffered: 2,
+  rate: 1,
+  volume: 1,
+  muted: false,
+  tracks: [{ label: 'Español' }],
+  track: 0,
+  qualities: ['1080p', '720p'],
+  quality: '720p',
+  ...over,
+});
+
+test("the gear menu's rows and their values", () => {
+  const s = DEFAULT_SETTINGS.player;
+  const rows = menuRows({ state: state(), s, server: 'vidlink', sleep: 'off' });
+  assert.deepEqual(rows, [
+    { key: 'subtitles', value: 'Español' },
+    { key: 'speed', value: 'Normal' },
+    { key: 'quality', value: '720p' },
+    { key: 'fit', value: 'Fit' },
+    { key: 'sleep', value: 'Off' },
+    { key: 'server', value: 'vidlink' },
+  ]);
+  const own = menuRows({ state: state({ track: -1, rate: 1.5, ownVideo: true, qualities: [] }), s: { ...s, fit: 'stretch', boost: 1.5 }, server: 'vidlink', sleep: '30' });
+  assert.deepEqual(own, [
+    { key: 'subtitles', value: 'Off' },
+    { key: 'speed', value: '1.5×' },
+    { key: 'fit', value: 'Stretch' },
+    { key: 'boost', value: '150 %' },
+    { key: 'sleep', value: '30 min' },
+    { key: 'server', value: 'vidlink' },
+  ]);
+  assert.equal(menuRows({ state: null, s, server: 'x', sleep: 'episode' }).find((r) => r.key === 'sleep')?.value, 'After this episode');
+});
