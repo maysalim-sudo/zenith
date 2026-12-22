@@ -8,7 +8,8 @@
 //   5. starts playback on its own when the app asks (Next episode),
 //   6. says so when a server can't play the title,
 //   7. finds the qualities the server's player has, and switches between them,
-//   8. finds the subtitle files the server knows about (Linux desktop: Zenith's own video shows them).
+//   8. finds the subtitle files the server knows about (Linux desktop: Zenith's own video shows them),
+//   9. applies Zenith's picture fit, subtitle look and timing, and the subtitle files the viewer opens.
 // Everything goes to the top frame (wrapper.html) over postMessage, tagged
 // with this player's token; protocol.ts checks it there.
 (function () {
@@ -278,9 +279,58 @@
     }
   }
 
+  // ---- 9. looks (looks.ts, compiled in by scripts/frame.mjs) ----
+  /*__LOOKS__*/
+  var looks = zpModules['./looks.ts'].createLooks(
+    {
+      getElementById: function (id) {
+        return document.getElementById(id);
+      },
+      createElement: function (tag) {
+        return document.createElement(tag);
+      },
+      get head() {
+        return document.head || document.documentElement;
+      },
+    },
+    'zp-cue',
+    function (start, end, text) {
+      return new VTTCue(start, end, text);
+    }
+  );
+  setInterval(function () {
+    try {
+      looks.apply(video);
+    } catch (e) {}
+  }, 1000);
+
+  function applyLooks(c) {
+    try {
+      switch (c.action) {
+        case 'setFit':
+          looks.setFit(video, c.fit);
+          return true;
+        case 'setBoost':
+          return true; // the server's sound can't be raised from here
+        case 'setSubtitleStyle':
+          looks.setStyle(video, c.style);
+          return true;
+        case 'setSubtitleDelay':
+          looks.setDelay(video, Number(c.seconds) || 0);
+          return true;
+        case 'addSubtitles':
+          var at = looks.add(video, String(c.label), c.cues || []);
+          if (at >= 0) setTrack(at);
+          return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   function apply(c) {
     if (!c || typeof c.action !== 'string') return;
     if (c.action === 'clean') return clean(c.on === true);
+    if (applyLooks(c)) return report();
     if (!video) return;
     switch (c.action) {
       case 'play':
