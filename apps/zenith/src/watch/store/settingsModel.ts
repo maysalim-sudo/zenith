@@ -17,10 +17,40 @@ export const pinKey = (id: string): HomeRowKey => `pin:${id}`;
 
 export type HeroMode = 'continue' | 'pick' | 'hidden';
 export type ResumeMode = 'continue' | 'ask';
+export type SubtitleSize = 'S' | 'M' | 'L' | 'XL';
+export type SubtitleColour = 'white' | 'yellow' | 'teal' | 'pink';
+export type PictureFit = 'fit' | 'fill' | 'stretch';
+export const COUNTDOWNS = [0, 5, 10, 15] as const;
+export const SKIP_LENGTHS = [5, 10, 15, 30] as const;
+export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['S', 'M', 'L', 'XL'];
+export const SUBTITLE_COLOURS: readonly SubtitleColour[] = ['white', 'yellow', 'teal', 'pink'];
+export const FITS: readonly PictureFit[] = ['fit', 'fill', 'stretch'];
+export const BOOSTS = [1, 1.5, 2] as const;
 
 export interface Settings {
   home: { rows: HomeRowKey[]; hidden: HomeRowKey[]; hero: HeroMode; pinned: PinnedRow[] };
-  player: { gestures: boolean; autoplayNext: boolean; subtitleLanguage: string | null; resume: ResumeMode; quality: QualityPref };
+  player: {
+    gestures: boolean;
+    autoplayNext: boolean;
+    subtitleLanguage: string | null;
+    resume: ResumeMode;
+    quality: QualityPref;
+    /** Seconds before the next episode starts by itself; 0 = straight away. */
+    countdown: (typeof COUNTDOWNS)[number];
+    /** Seconds the ± buttons, double-taps and arrow keys skip. */
+    skipSeconds: (typeof SKIP_LENGTHS)[number];
+    skipIntro: boolean;
+    /** Keep volume and speed between videos. */
+    remember: boolean;
+    remembered: { volume: number; rate: number } | null;
+    subtitleSize: SubtitleSize;
+    subtitleColour: SubtitleColour;
+    subtitleBox: boolean;
+    subtitleRaise: boolean;
+    fit: PictureFit;
+    /** Volume boost (Linux desktop's own video only). */
+    boost: (typeof BOOSTS)[number];
+  };
   /** Titles TMDB marks adult (like hentai) in Search, Browse and pinned rows. Off by default, kept on this phone only. */
   adultTitles: boolean;
 }
@@ -34,13 +64,38 @@ export const HOME_ROWS: HomeRowId[] = ['continue', 'picks', 'trending', 'airing'
 
 export const DEFAULT_SETTINGS: Settings = {
   home: { rows: [...HOME_ROWS], hidden: ['myList'], hero: 'pick', pinned: [] },
-  player: { gestures: true, autoplayNext: true, subtitleLanguage: null, resume: 'continue', quality: 'auto' },
+  player: {
+    gestures: true,
+    autoplayNext: true,
+    subtitleLanguage: null,
+    resume: 'continue',
+    quality: 'auto',
+    countdown: 10,
+    skipSeconds: 10,
+    skipIntro: true,
+    remember: true,
+    remembered: null,
+    subtitleSize: 'M',
+    subtitleColour: 'white',
+    subtitleBox: true,
+    subtitleRaise: false,
+    fit: 'fit',
+    boost: 1,
+  },
   adultTitles: false,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const oneOf = <T,>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+const within = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, min), max) : null);
+
+function rememberedOf(v: unknown): Settings['player']['remembered'] {
+  if (!isObj(v)) return null;
+  const volume = within(v.volume, 0, 1);
+  const rate = within(v.rate, 0.25, 4);
+  return volume === null || rate === null ? null : { volume, rate };
+}
 
 function rowList(v: unknown, fill: boolean, pins: string[]): HomeRowKey[] {
   const ok = (id: unknown): id is HomeRowKey => HOME_ROWS.includes(id as HomeRowId) || (typeof id === 'string' && pins.includes(id));
@@ -93,6 +148,17 @@ export function mergeSettings(saved: unknown): Settings {
       subtitleLanguage: typeof lang === 'string' && lang.length <= 16 ? lang : null,
       resume: oneOf(player.resume, ['continue', 'ask'] as const, d.player.resume),
       quality: oneOf(player.quality, QUALITY_PREFS, d.player.quality),
+      countdown: oneOf(player.countdown, COUNTDOWNS, d.player.countdown),
+      skipSeconds: oneOf(player.skipSeconds, SKIP_LENGTHS, d.player.skipSeconds),
+      skipIntro: bool(player.skipIntro, d.player.skipIntro),
+      remember: bool(player.remember, d.player.remember),
+      remembered: rememberedOf(player.remembered),
+      subtitleSize: oneOf(player.subtitleSize, SUBTITLE_SIZES, d.player.subtitleSize),
+      subtitleColour: oneOf(player.subtitleColour, SUBTITLE_COLOURS, d.player.subtitleColour),
+      subtitleBox: bool(player.subtitleBox, d.player.subtitleBox),
+      subtitleRaise: bool(player.subtitleRaise, d.player.subtitleRaise),
+      fit: oneOf(player.fit, FITS, d.player.fit),
+      boost: oneOf(player.boost, BOOSTS, d.player.boost),
     },
     adultTitles: bool(raw.adultTitles, d.adultTitles),
   };

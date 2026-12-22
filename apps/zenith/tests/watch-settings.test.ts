@@ -84,3 +84,31 @@ test('patching is deep and keeps the rest', () => {
   assert.deepEqual(s.home.rows, DEFAULT_SETTINGS.home.rows);
   assert.equal(s.adultTitles, false);
 });
+
+test('old saved settings get the new player defaults', () => {
+  const p = mergeSettings({ player: { gestures: false } }).player;
+  assert.deepEqual(p, { ...DEFAULT_SETTINGS.player, gestures: false });
+  assert.equal(p.countdown, 10);
+  assert.equal(p.skipSeconds, 10);
+  assert.equal(p.skipIntro, true);
+  assert.equal(p.remember, true);
+  assert.equal(p.remembered, null);
+  assert.equal(p.subtitleSize, 'M');
+  assert.equal(p.subtitleColour, 'white');
+  assert.equal(p.subtitleBox, true);
+  assert.equal(p.subtitleRaise, false);
+  assert.equal(p.fit, 'fit');
+  assert.equal(p.boost, 1);
+});
+
+test('odd player values fall back', () => {
+  const p = mergeSettings({ player: { countdown: 7, skipSeconds: 'x', boost: 3, remembered: { volume: 2, rate: 9 }, subtitleSize: 'XXL', fit: 'zoom' } }).player;
+  assert.equal(p.countdown, 10);
+  assert.equal(p.skipSeconds, 10);
+  assert.equal(p.boost, 1);
+  assert.deepEqual(p.remembered, { volume: 1, rate: 4 });
+  assert.equal(p.subtitleSize, 'M');
+  assert.equal(p.fit, 'fit');
+  assert.equal(mergeSettings({ player: { remembered: 'x' } }).player.remembered, null);
+  assert.equal(mergeSettings({ player: { countdown: 0, boost: 1.5 } }).player.countdown, 0);
+});
