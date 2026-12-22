@@ -106,3 +106,34 @@ test('the wrapper passes a checked stream address on to the app', async () => {
   assert.deepEqual(checkAppMessage(msg, 'https://localhost/player/'), { c: 'stream', p: { url: 'https://cdn.example/a.m3u8', referer: 'https://vidlink.pro/' } });
   assert.equal(checkAppMessage(JSON.stringify({ c: 'stream', p: { url: 'ftp://x/a.m3u8', referer: 'https://vidlink.pro/' } }), 'https://localhost/player/'), null);
 });
+
+test('the new player commands get through, bounded', () => {
+  assert.deepEqual(checkCommand({ action: 'setFit', fit: 'fill' }), { action: 'setFit', fit: 'fill' });
+  assert.equal(checkCommand({ action: 'setFit', fit: 'zoom' }), null);
+  assert.deepEqual(checkCommand({ action: 'setBoost', gain: 1.5 }), { action: 'setBoost', gain: 1.5 });
+  assert.equal(checkCommand({ action: 'setBoost', gain: 3 }), null);
+  const style = { size: 'L', colour: 'yellow', box: false, raise: true };
+  assert.deepEqual(checkCommand({ action: 'setSubtitleStyle', style: { ...style, extra: 1 } }), { action: 'setSubtitleStyle', style });
+  assert.equal(checkCommand({ action: 'setSubtitleStyle', style: { ...style, size: 'XXL' } }), null);
+  assert.equal(checkCommand({ action: 'setSubtitleStyle', style: { ...style, box: 'yes' } }), null);
+  assert.deepEqual(checkCommand({ action: 'setSubtitleDelay', seconds: -1.5 }), { action: 'setSubtitleDelay', seconds: -1.5 });
+  assert.equal(checkCommand({ action: 'setSubtitleDelay', seconds: 0.3 }), null);
+  assert.equal(checkCommand({ action: 'setSubtitleDelay', seconds: 11 }), null);
+});
+
+test('an added subtitle file is bounded: cue count, times, text and label', () => {
+  const cues = [{ start: 1, end: 2, text: 'x'.repeat(900) }];
+  const c = checkCommand({ action: 'addSubtitles', label: 'L'.repeat(200), cues });
+  assert.ok(c && c.action === 'addSubtitles');
+  assert.equal(c.label.length, 80);
+  assert.equal(c.cues[0].text.length, 500);
+  assert.equal(checkCommand({ action: 'addSubtitles', label: 'a', cues: [{ start: 2, end: 2, text: 'x' }] }), null);
+  assert.equal(checkCommand({ action: 'addSubtitles', label: 'a', cues: Array.from({ length: 20001 }, (_, i) => ({ start: i, end: i + 1, text: 'x' })) }), null);
+  assert.equal(checkCommand({ action: 'addSubtitles', label: 'a', cues: 'nope' }), null);
+});
+
+test('a report from the own video says so; anything else about it is dropped', () => {
+  assert.equal(checkState(state({ ownVideo: true }))?.ownVideo, true);
+  assert.equal(checkState(state({ ownVideo: 'yes' }))?.ownVideo, undefined);
+  assert.equal(checkState(state())?.ownVideo, undefined);
+});

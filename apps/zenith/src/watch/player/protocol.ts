@@ -3,7 +3,7 @@
 // checked here and only plain, bounded values get through. The wrapper page
 // runs this same code (scripts/frame.mjs inlines it), and so do the tests.
 
-import type { PlayerCommand, PlayerState, Track } from './types';
+import type { Cue, PlayerCommand, PlayerState, SubtitleStyle, Track } from './types';
 
 const MAX_SECONDS = 86400;
 const MAX_TRACKS = 50;
@@ -11,6 +11,31 @@ const LABEL_MAX = 80;
 const LANGUAGE_MAX = 16;
 const MAX_QUALITIES = 12;
 const QUALITY = /^\d{3,4}p$/;
+const MAX_CUES = 20000;
+const CUE_TEXT_MAX = 500;
+const FITS = ['fit', 'fill', 'stretch'] as const;
+const GAINS = [1, 1.5, 2] as const;
+const SIZES = ['S', 'M', 'L', 'XL'] as const;
+const COLOURS = ['white', 'yellow', 'teal', 'pink'] as const;
+
+function oneOf<T>(v: unknown, allowed: readonly T[]): v is T {
+  return allowed.includes(v as T);
+}
+
+function checkStyle(v: unknown): SubtitleStyle | null {
+  if (!isObject(v) || !oneOf(v.size, SIZES) || !oneOf(v.colour, COLOURS) || typeof v.box !== 'boolean' || typeof v.raise !== 'boolean') return null;
+  return { size: v.size, colour: v.colour, box: v.box, raise: v.raise };
+}
+
+function checkCues(v: unknown): Cue[] | null {
+  if (!Array.isArray(v) || v.length > MAX_CUES) return null;
+  const cues: Cue[] = [];
+  for (const c of v) {
+    if (!isObject(c) || !inRange(c.start, 0, MAX_SECONDS) || !inRange(c.end, 0, MAX_SECONDS) || c.end <= c.start || typeof c.text !== 'string') return null;
+    cues.push({ start: c.start, end: c.end, text: c.text.slice(0, CUE_TEXT_MAX) });
+  }
+  return cues;
+}
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -45,6 +70,20 @@ export function checkCommand(input: unknown): PlayerCommand | null {
       return input.quality === 'auto' || (typeof input.quality === 'string' && QUALITY.test(input.quality)) ? { action: 'setQuality', quality: input.quality } : null;
     case 'clean':
       return typeof input.on === 'boolean' ? { action: 'clean', on: input.on } : null;
+    case 'setFit':
+      return oneOf(input.fit, FITS) ? { action: 'setFit', fit: input.fit } : null;
+    case 'setBoost':
+      return oneOf(input.gain, GAINS) ? { action: 'setBoost', gain: input.gain } : null;
+    case 'setSubtitleStyle': {
+      const style = checkStyle(input.style);
+      return style ? { action: 'setSubtitleStyle', style } : null;
+    }
+    case 'setSubtitleDelay':
+      return inRange(input.seconds, -10, 10) && Number.isInteger((input.seconds as number) * 2) ? { action: 'setSubtitleDelay', seconds: input.seconds } : null;
+    case 'addSubtitles': {
+      const cues = checkCues(input.cues);
+      return cues && typeof input.label === 'string' ? { action: 'addSubtitles', label: input.label.slice(0, LABEL_MAX), cues } : null;
+    }
     default:
       return null;
   }
@@ -70,7 +109,9 @@ export function checkState(input: unknown): PlayerState | null {
   // Qualities are extra: a frame that sends none (or odd ones) still plays, just without the menu.
   const cleanQualities = Array.isArray(qualities) && qualities.length <= MAX_QUALITIES ? qualities.filter((q): q is string => typeof q === 'string' && QUALITY.test(q)) : [];
   const picked = typeof quality === 'string' && cleanQualities.includes(quality) ? quality : 'auto';
-  return { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks: cleanTracks, track: showing, qualities: cleanQualities, quality: picked };
+  const state: PlayerState = { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks: cleanTracks, track: showing, qualities: cleanQualities, quality: picked };
+  if (input.ownVideo === true) state.ownVideo = true;
+  return state;
 }
 
 /** Where the wrapper page claims to be (bridge.ts's WRAPPER_BASE_URL). */

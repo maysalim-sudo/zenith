@@ -27,6 +27,24 @@ export interface PlayerState {
   qualities: string[];
   /** The one picked, or "auto" when the server's player chooses. */
   quality: string;
+  /** Set when Zenith's own video plays (Linux desktop), which can do more (volume boost). */
+  ownVideo?: true;
+}
+
+/** One subtitle line and when it shows, in seconds. */
+export interface Cue {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface SubtitleStyle {
+  size: 'S' | 'M' | 'L' | 'XL';
+  colour: 'white' | 'yellow' | 'teal' | 'pink';
+  /** A dark box behind the text. */
+  box: boolean;
+  /** Higher up, clear of the control bar. */
+  raise: boolean;
 }
 
 export type PlayerCommand =
@@ -38,7 +56,14 @@ export type PlayerCommand =
   | { action: 'setMuted'; muted: boolean }
   | { action: 'setTrack'; index: number }
   | { action: 'setQuality'; quality: string }
-  | { action: 'clean'; on: boolean };
+  | { action: 'clean'; on: boolean }
+  | { action: 'setFit'; fit: 'fit' | 'fill' | 'stretch' }
+  | { action: 'setBoost'; gain: 1 | 1.5 | 2 }
+  | { action: 'setSubtitleStyle'; style: SubtitleStyle }
+  /** Moves every subtitle line by this many seconds from where the file put it (−10…10, half seconds). */
+  | { action: 'setSubtitleDelay'; seconds: number }
+  /** A subtitle file the viewer opened, added as a track. */
+  | { action: 'addSubtitles'; label: string; cues: Cue[] };
 
 export interface PlayableMedia {
   type: 'movie' | 'tv';

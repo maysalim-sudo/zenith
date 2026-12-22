@@ -1,13 +1,9 @@
-import type { Track } from './types';
+import type { Cue, Track } from './types';
+
+export type { Cue };
 
 // Linux desktop: the subtitles of Zenith's own video (ownVideo.web.ts). The server's files (SRT or
 // WebVTT) are read here and shown as the video's own text tracks. These are the pure parts.
-
-export interface Cue {
-  start: number;
-  end: number;
-  text: string;
-}
 
 const MAX_CUES = 20000;
 const TIME = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/;
