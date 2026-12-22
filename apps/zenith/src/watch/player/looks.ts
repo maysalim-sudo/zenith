@@ -1,4 +1,4 @@
-import { CUE_LINE_RAISED, cueCss, shifted } from './controls.ts';
+import { cueCss, shifted } from './controls.ts';
 import type { Cue, SubtitleStyle } from './types';
 
 // How the video and its subtitles look: picture fit, the subtitle look, subtitle timing and the
@@ -11,7 +11,6 @@ const OBJECT_FIT: Record<Fit, string> = { fit: 'contain', fill: 'cover', stretch
 interface CueLike {
   startTime: number;
   endTime: number;
-  line: number | string;
 }
 interface TrackLike {
   kind: string;
@@ -61,8 +60,6 @@ export function createLooks(doc: DocLike, styleId: string, makeCue: MakeCue) {
       const at = shifted(o, delay);
       if (c.startTime !== at.start) c.startTime = at.start;
       if (c.endTime !== at.end) c.endTime = at.end;
-      const line = style?.raise ? CUE_LINE_RAISED : 'auto';
-      if (c.line !== line) c.line = line;
     });
   }
 

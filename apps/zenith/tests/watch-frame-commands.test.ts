@@ -51,7 +51,7 @@ test('picture fit sets the video, over the clean mode', () => {
   assert.equal(p.props['object-fit'], 'contain important');
 });
 
-test('the subtitle look is one style, raised lines move up', () => {
+test('the subtitle look is one style, raised as a whole', () => {
   const p = page();
   const t = p.video.addTextTrack('subtitles', 'Español');
   t.mode = 'showing';
@@ -61,9 +61,9 @@ test('the subtitle look is one style, raised lines move up', () => {
   looks.setStyle(p.video as never, { size: 'L', colour: 'yellow', box: true, raise: true });
   assert.equal(p.created(), 1);
   assert.match(p.elements['zp-cue'].textContent, /5\.5vh/);
-  assert.equal(t.cues[0].line, -4);
+  assert.match(p.elements['zp-cue'].textContent, /translateY/);
   looks.setStyle(p.video as never, { size: 'L', colour: 'yellow', box: true, raise: false });
-  assert.equal(t.cues[0].line, 'auto');
+  assert.doesNotMatch(p.elements['zp-cue'].textContent, /translateY/);
 });
 
 test('timing moves every line from where the file put it', () => {

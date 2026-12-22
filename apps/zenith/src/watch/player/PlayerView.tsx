@@ -590,7 +590,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
       )}
 
       {/* Skip intro: a glass pill over the picture in an episode's first minutes. */}
-      {ownControls && !screenLocked && showSkipIntro({ isEpisode: media.type === 'tv', time: state?.time ?? 0, used: introUsed, enabled: prefs.skipIntro }) && (
+      {ownControls && !screenLocked && menu === null && settingsTab === null && showSkipIntro({ isEpisode: media.type === 'tv', time: state?.time ?? 0, used: introUsed, enabled: prefs.skipIntro }) && (
         <View style={styles.skipIntroWrap} pointerEvents="box-none">
           <Pressable
             onPress={() => {

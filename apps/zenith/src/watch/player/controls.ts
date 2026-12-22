@@ -10,12 +10,16 @@ const COLOUR: Record<SubtitleStyle['colour'], string> = { white: '#FFFFFF', yell
 
 /** The `::cue` rule for the subtitle look (the frame and the own video put it in a <style>). */
 export function cueCss(s: SubtitleStyle): string {
-  const back = s.box ? 'background-color: rgba(0,0,0,0.6)' : 'background-color: transparent; text-shadow: 0 0 4px #000, 0 0 2px #000';
-  return `video::cue { font-size: ${SIZE_VH[s.size]}; color: ${COLOUR[s.colour]}; ${back}; font-family: Inter, system-ui, sans-serif; }`;
+  const back = s.box ? 'background-color: rgba(0,0,0,0.6) !important' : 'background-color: transparent !important; text-shadow: 0 0 4px #000, 0 0 2px #000 !important';
+  // Servers' players often hide the video's own subtitle layer (they draw theirs): shown again.
+  return (
+    `video::-webkit-media-text-track-container { display: flex !important; visibility: visible !important; opacity: 1 !important;${s.raise ? ` transform: translateY(-${RAISE}) !important;` : ''} } ` +
+    `video::cue { font-size: ${SIZE_VH[s.size]} !important; color: ${COLOUR[s.colour]} !important; ${back}; font-family: Inter, system-ui, sans-serif !important; visibility: visible !important; }`
+  );
 }
 
-/** `line` of every cue when the subtitles are raised (fourth line up from the bottom); 'auto' otherwise. */
-export const CUE_LINE_RAISED = -4;
+/** How far "Raise above the controls" lifts the subtitles, clear of the control bar. */
+export const RAISE = '18%';
 
 /** A line's times moved by `seconds` from the file's own (`original`), never before 0. */
 export function shifted(original: { start: number; end: number }, seconds: number): { start: number; end: number } {

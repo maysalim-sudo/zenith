@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkCommand } from '../src/watch/player/protocol.ts';
 import { DEFAULT_SETTINGS } from '../src/watch/store/settingsModel.ts';
-import { CUE_LINE_RAISED, INTRO_JUMP, cueCss, keyAction, menuRows, nextSubtitle, rememberedCommands, shifted, showSkipIntro, sleepDue } from '../src/watch/player/controls.ts';
+import { INTRO_JUMP, cueCss, keyAction, menuRows, nextSubtitle, rememberedCommands, shifted, showSkipIntro, sleepDue } from '../src/watch/player/controls.ts';
 import type { PlayerState } from '../src/watch/player/types.ts';
 
 const style = { size: 'M', colour: 'white', box: true, raise: false } as const;
@@ -20,7 +20,11 @@ test('subtitle look: size, colour and box', () => {
   const bare = cueCss({ ...style, box: false });
   assert.match(bare, /background-color: transparent/);
   assert.match(bare, /text-shadow/);
-  assert.equal(CUE_LINE_RAISED, -4);
+  // Raised: the whole subtitle layer moves up, clear of the control bar.
+  assert.doesNotMatch(cueCss(style), /translateY/);
+  assert.match(cueCss({ ...style, raise: true }), /text-track-container \{[^}]*transform: translateY\(-18%\) !important/);
+  // A server's player that hides the video's own subtitle layer doesn't hide ours.
+  assert.match(cueCss(style), /::-webkit-media-text-track-container \{ display: flex !important; visibility: visible !important/);
 });
 
 test('timing moves lines from where the file put them, never before 0', () => {

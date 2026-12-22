@@ -372,7 +372,7 @@ function subtitleFromAddress(address, base) {
 (function (exports) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.boostLabel = exports.rateLabel = exports.SLEEP_LABEL = exports.INTRO_JUMP = exports.CUE_LINE_RAISED = void 0;
+exports.boostLabel = exports.rateLabel = exports.SLEEP_LABEL = exports.INTRO_JUMP = exports.RAISE = void 0;
 exports.cueCss = cueCss;
 exports.shifted = shifted;
 exports.showSkipIntro = showSkipIntro;
@@ -384,10 +384,11 @@ exports.menuRows = menuRows;
 const SIZE_VH = { S: '3.5vh', M: '4.5vh', L: '5.5vh', XL: '7vh' };
 const COLOUR = { white: '#FFFFFF', yellow: '#F6E05E', teal: '#4FD1C5', pink: '#FF8FB8' };
 function cueCss(s) {
-    const back = s.box ? 'background-color: rgba(0,0,0,0.6)' : 'background-color: transparent; text-shadow: 0 0 4px #000, 0 0 2px #000';
-    return `video::cue { font-size: ${SIZE_VH[s.size]}; color: ${COLOUR[s.colour]}; ${back}; font-family: Inter, system-ui, sans-serif; }`;
+    const back = s.box ? 'background-color: rgba(0,0,0,0.6) !important' : 'background-color: transparent !important; text-shadow: 0 0 4px #000, 0 0 2px #000 !important';
+    return (`video::-webkit-media-text-track-container { display: flex !important; visibility: visible !important; opacity: 1 !important;${s.raise ? ` transform: translateY(-${exports.RAISE}) !important;` : ''} } ` +
+        `video::cue { font-size: ${SIZE_VH[s.size]} !important; color: ${COLOUR[s.colour]} !important; ${back}; font-family: Inter, system-ui, sans-serif !important; visibility: visible !important; }`);
 }
-exports.CUE_LINE_RAISED = -4;
+exports.RAISE = '18%';
 function shifted(original, seconds) {
     return { start: Math.max(0, original.start + seconds), end: Math.max(0, original.end + seconds) };
 }
@@ -492,9 +493,6 @@ function createLooks(doc, styleId, makeCue) {
                 c.startTime = at.start;
             if (c.endTime !== at.end)
                 c.endTime = at.end;
-            const line = (style === null || style === void 0 ? void 0 : style.raise) ? controls_ts_1.CUE_LINE_RAISED : 'auto';
-            if (c.line !== line)
-                c.line = line;
         });
     }
     function giveOpened(v) {
