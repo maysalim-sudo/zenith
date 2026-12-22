@@ -5,7 +5,8 @@ import type { PlayerCommand, PlayerState, SubtitleStyle } from './types';
 // frame.js can't import this file; it carries the same values (tests/watch-frame-commands.test.ts).
 
 const SIZE_VH: Record<SubtitleStyle['size'], string> = { S: '3.5vh', M: '4.5vh', L: '5.5vh', XL: '7vh' };
-const COLOUR: Record<SubtitleStyle['colour'], string> = { white: '#FFFFFF', yellow: '#F6E05E', teal: '#4FD1C5', pink: '#FF8FB8' };
+// Subtitle ink, fixed whatever the theme (it sits on video), and compiled into frame.js, which can't reach the theme.
+const COLOUR: Record<SubtitleStyle['colour'], string> = { white: '#FFFFFF', yellow: '#F6E05E', teal: '#4FD1C5', pink: '#FF8FB8' }; // raw-ok
 
 /** The `::cue` rule for the subtitle look (the frame and the own video put it in a <style>). */
 export function cueCss(s: SubtitleStyle): string {
