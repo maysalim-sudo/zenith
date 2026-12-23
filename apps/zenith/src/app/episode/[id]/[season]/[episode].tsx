@@ -1,3 +1,4 @@
+import { DesktopDialog } from '@/components/DesktopDialog';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +15,15 @@ import { toast } from '@/store/toast';
 import { font, makeStyles, useTheme } from '@/ui/theme';
 
 /** Episode details as a sheet: still, synopsis, air date, and a watched toggle. */
-export default function EpisodeSheet() {
+export default function EpisodeSheetRoute() {
+  return (
+    <DesktopDialog>
+      <EpisodeSheet />
+    </DesktopDialog>
+  );
+}
+
+function EpisodeSheet() {
   const t = useTheme();
   const styles = useStyles();
   const p = useLocalSearchParams<{ id: string; season: string; episode: string }>();

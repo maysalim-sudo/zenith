@@ -43,8 +43,8 @@ export function Press({ style, hitStyle, pressedFill, scaleTo = 0.96, disabled, 
         onPressOut?.(e);
       }}
     >
-      {({ pressed }) => (
-        <Animated.View style={[inner, pressed && fill ? { backgroundColor: fill } : null, disabled && { opacity: DISABLED }, anim]}>
+      {({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => (
+        <Animated.View style={[inner, (pressed || hovered) && fill && !disabled ? { backgroundColor: fill } : null, disabled && { opacity: DISABLED }, anim]}>
           {children}
         </Animated.View>
       )}

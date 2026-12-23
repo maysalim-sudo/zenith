@@ -1,3 +1,4 @@
+import { DesktopDialog } from '@/components/DesktopDialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -25,7 +26,15 @@ const MOVIE_STATUSES: { value: Status; hint: string }[] = [
 ];
 
 /** Form sheet: pick a status, rate it, or remove it. */
-export default function StatusSheet() {
+export default function StatusSheetRoute() {
+  return (
+    <DesktopDialog>
+      <StatusSheet />
+    </DesktopDialog>
+  );
+}
+
+function StatusSheet() {
   const t = useTheme();
   const styles = useStyles();
   const params = useLocalSearchParams<{ type: MediaType; id: string }>();

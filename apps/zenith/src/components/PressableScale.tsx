@@ -23,12 +23,16 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 export function PressableScale({ children, style, scale = 0.97, disabled, onPressIn, onPressOut, ...rest }: Props) {
   const t = useTheme();
   const [pressed, setPressed] = useState(false);
+  // The desktop's mouse: what can be clicked answers when pointed at.
+  const [hovered, setHovered] = useState(false);
   return (
     <AnimatedPressable
       {...rest}
       disabled={disabled}
       hitSlop={rest.hitSlop ?? 8}
       pressRetentionOffset={16}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       onPressIn={(e) => {
         setPressed(true);
         onPressIn?.(e);
@@ -41,6 +45,7 @@ export function PressableScale({ children, style, scale = 0.97, disabled, onPres
         motion.base,
         style,
         { transform: [{ scale: pressed && !disabled ? scale : 1 }] },
+        hovered && !disabled && motion.hovered,
         disabled && motion.disabled,
       ]}
     >
@@ -55,5 +60,6 @@ const motion = css.create({
     transitionDuration: 120,
     transitionTimingFunction: cssEase.out,
   },
+  hovered: { opacity: 0.85 },
   disabled: { opacity: 0.45 },
 });

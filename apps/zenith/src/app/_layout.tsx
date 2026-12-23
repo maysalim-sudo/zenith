@@ -24,6 +24,7 @@ import { useSettingsLoaded } from '@/store/settings';
 import { CloudflarePass } from '@/read/features/cloudflare/CloudflarePass';
 import { HiddenPass } from '@/read/features/cloudflare/HiddenPass';
 import { UndoBar } from '@/ui/kit';
+import { useDesktop } from '@/ui/desktop';
 import { useTheme } from '@/ui/theme';
 import { startIconSync } from '@/ui/theme/iconSync';
 import { startMangaSync } from '@/read/store/sync';
@@ -71,7 +72,9 @@ export default function RootLayout() {
   const reduced = useReducedMotion();
   const { c } = useTheme();
   const ready = hydrated && settingsLoaded && (fontsLoaded || !!fontError);
-  const SHEET = sheet(c.surface1);
+  const desktop = useDesktop();
+  // The phone's bottom sheets; on the desktop a small window over the page (DesktopDialog).
+  const SHEET = desktop ? ({ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const) : sheet(c.surface1);
 
   useEffect(() => {
     if (!ready) return;

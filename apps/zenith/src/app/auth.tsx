@@ -121,7 +121,7 @@ export default function AuthScreen() {
           onPress={submit}
           loading={pending}
           disabled={!canSubmit}
-          style={{ marginTop: t.space.xxl }}
+          style={{ marginTop: t.space.xxl, alignSelf: 'stretch' }}
         />
         {mode === 'signin' && guestCount === 0 && (
           <Button label="Continue without an account" variant="ghost" onPress={() => router.back()} style={{ marginTop: t.space.sm }} />

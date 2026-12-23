@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useDesktop } from '@/ui/desktop';
 import { ease, font, makeStyles, useTheme } from '@/ui/theme';
 import { Text } from './Text';
 
@@ -23,6 +24,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
   const x = useSharedValue(0);
   const w = useSharedValue(0);
   const reduced = useReducedMotion();
+  const desktop = useDesktop();
 
   useEffect(() => {
     const l = layouts[value];
@@ -36,14 +38,14 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
   const pill = useAnimatedStyle(() => ({ width: w.get(), transform: [{ translateX: x.get() }] }));
 
   return (
-    <View style={styles.track} accessibilityRole="tablist">
+    <View style={[styles.track, desktop && styles.trackDesktop]} accessibilityRole="tablist">
       <Animated.View style={[styles.pill, pill]} />
       {options.map((o) => {
         const active = o.value === value;
         return (
           <Pressable
             key={o.value}
-            style={styles.segment}
+            style={[styles.segment, desktop && styles.segmentDesktop]}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onLayout={(e) => {
@@ -76,6 +78,8 @@ const useStyles = makeStyles((t) =>
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: t.c.outline,
   },
+  trackDesktop: { alignSelf: 'flex-start' },
+  segmentDesktop: { flex: 0, minWidth: 110, paddingHorizontal: t.space.lg },
   pill: {
     position: 'absolute',
     top: 3,

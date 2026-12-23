@@ -1,3 +1,4 @@
+import { DesktopDialog } from '@/components/DesktopDialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -8,7 +9,15 @@ import { UP_NEXT_SORTS, usePrefs } from '@/store/prefs';
 import { makeStyles, useTheme } from '@/ui/theme';
 
 /** Sort order for Up Next. Picking one applies it and closes the sheet. */
-export default function SortSheet() {
+export default function SortSheetRoute() {
+  return (
+    <DesktopDialog>
+      <SortSheet />
+    </DesktopDialog>
+  );
+}
+
+function SortSheet() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();

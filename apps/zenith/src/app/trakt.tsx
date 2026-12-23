@@ -1,3 +1,4 @@
+import { DesktopDialog } from '@/components/DesktopDialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
@@ -18,7 +19,15 @@ type Phase = 'starting' | 'waiting' | 'connected' | 'failed';
  * Trakt device-code flow: show a short code, the user approves it on
  * trakt.tv/activate, and we poll until Trakt says yes. No redirect URL needed.
  */
-export default function TraktSheet() {
+export default function TraktSheetRoute() {
+  return (
+    <DesktopDialog>
+      <TraktSheet />
+    </DesktopDialog>
+  );
+}
+
+function TraktSheet() {
   const t = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();

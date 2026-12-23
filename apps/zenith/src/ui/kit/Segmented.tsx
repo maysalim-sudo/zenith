@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
+import { useDesktop } from '../desktop';
 import { useTheme } from '../theme';
 import { Pill } from './Pill';
 import { Press } from './Press';
@@ -18,6 +19,7 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   const t = useTheme();
+  const desktop = useDesktop();
   const [w, setW] = useState(0);
   const pad = 4;
   const segW = w > 0 ? (w - pad * 2) / options.length : 0;
@@ -28,7 +30,7 @@ export function Segmented<T extends string>({
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', height: t.size.touch, padding: pad, borderRadius: t.radius.control, backgroundColor: t.c.surface3 }}
+      style={{ flexDirection: 'row', height: t.size.touch, padding: pad, borderRadius: t.radius.control, backgroundColor: t.c.surface3, ...(desktop ? { width: '100%', maxWidth: options.length * 120, alignSelf: 'flex-start' } : null) }}
     >
       {segW > 0 ? <Pill x={index * segW} width={segW} height={h} color="#FFFFFF" style={{ top: pad, left: pad, borderRadius: t.radius.control - pad }} /> : null}
       {options.map((o) => {
