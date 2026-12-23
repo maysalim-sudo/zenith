@@ -1,3 +1,4 @@
+import { useDesktop } from '@/ui/desktop';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -31,6 +32,7 @@ export default function SearchScreen() {
   const t = useTheme();
   const bottom = useSafeAreaInsets().bottom + t.space.xxl;
   const { width } = useWindowDimensions();
+  const desktop = useDesktop();
   // Search's "See all" opens this with its words.
   const initial = String(useLocalSearchParams<{ q?: string }>().q ?? '').trim();
   const [text, setText] = useState(initial);
@@ -148,7 +150,7 @@ export default function SearchScreen() {
                 </Txt>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-                <View style={{ flex: 1 }}>
+                <View style={desktop ? { width: 560 } : { flex: 1 }}>
                   <SearchField
                     value={text}
                     onChangeText={(v) => {

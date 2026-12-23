@@ -1,3 +1,4 @@
+import { useDesktop } from '@/ui/desktop';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,6 +22,7 @@ const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
 export default function TitleScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop();
   const params = useLocalSearchParams<{ source: string; url: string }>();
   const source: SourceId = isSource(params.source) ? params.source : 'mangaread';
   const url = String(params.url ?? '');
@@ -98,10 +100,10 @@ export default function TitleScreen() {
                 icon="book-outline"
                 label={`Continue: ${progress.chapterName}`}
                 onPress={() => read({ url: progress.chapterUrl, name: progress.chapterName, date: null })}
-                style={{ flex: 1 }}
+                style={desktop ? undefined : { flex: 1 }}
               />
             ) : chapters.data?.length ? (
-              <Button variant="primary" icon="book-outline" label="Start reading" onPress={() => read(chapters.data[chapters.data.length - 1])} style={{ flex: 1 }} />
+              <Button variant="primary" icon="book-outline" label="Start reading" onPress={() => read(chapters.data[chapters.data.length - 1])} style={desktop ? undefined : { flex: 1 }} />
             ) : null}
             <Button
               icon={saved ? 'bookmark' : 'bookmark-outline'}
@@ -113,7 +115,7 @@ export default function TitleScreen() {
           </View>
           {chapters.data?.length ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-              <View style={{ flex: 1 }}>
+              <View style={desktop ? undefined : { flex: 1 }}>
                 <SearchField value={find} onChangeText={setFind} placeholder="Find a chapter, like 1" accessibilityLabel="Find a chapter" />
               </View>
               <IconButton
@@ -137,6 +139,7 @@ export default function TitleScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.c.page }} edges={['top']}>
+      <View style={desktop ? { flex: 1, width: '100%', maxWidth: 1000, paddingHorizontal: t.space.lg } : { flex: 1 }}>
       <View style={{ paddingHorizontal: t.space.sm, paddingVertical: t.space.xs }}>
         <IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />
       </View>
@@ -160,7 +163,7 @@ export default function TitleScreen() {
           return (
             <Press onPress={() => read(item)} onLongPress={() => setMarking(item)} accessibilityHint="Long press to mark it read or unread" accessibilityRole="button" accessibilityLabel={item.name} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, minHeight: 52 }}>
               {done ? <Icon name="checkmark" size={t.size.icon.sm} color={t.c.textTertiary} /> : null}
-              <Txt variant="body" tone={done ? 'tertiary' : 'primary'} color={here ? t.c.accent : undefined} style={{ flex: 1 }} numberOfLines={1}>
+              <Txt variant="body" tone={done ? 'tertiary' : 'primary'} color={here ? t.c.accent : undefined} style={desktop ? undefined : { flex: 1 }} numberOfLines={1}>
                 {item.name}
               </Txt>
               {item.date ? (
@@ -172,6 +175,7 @@ export default function TitleScreen() {
           );
         }}
       />
+      </View>
       {title.data ? <ShelfSheet title={title.data} chapters={chapters.data?.length ?? 0} visible={shelving} onClose={() => setShelving(false)} /> : null}
       <Sheet visible={!!marking} onClose={() => setMarking(null)} title={marking?.name}>
         {marking ? (

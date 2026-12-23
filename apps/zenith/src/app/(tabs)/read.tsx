@@ -1,3 +1,4 @@
+import { SIDEBAR_W, useSidebar } from '@/ui/TabBar';
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -44,8 +45,11 @@ export default function ReadScreen() {
     setRefreshing(false);
   };
 
-  const columns = Math.max(3, Math.floor((width - t.space.lg * 2 + t.space.md) / (COVER_WIDTH + t.space.md)));
-  const cell = (width - t.space.lg * 2 - t.space.md * (columns - 1)) / columns;
+  // The covers fill the window beside the desktop's sidebar.
+  const sidebar = useSidebar();
+  const room = width - (sidebar ? SIDEBAR_W : 0) - t.space.lg * 2;
+  const columns = Math.max(3, Math.floor((room + t.space.md) / (COVER_WIDTH + t.space.md)));
+  const cell = (room - t.space.md * (columns - 1)) / columns;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.c.page }} edges={['top']}>
