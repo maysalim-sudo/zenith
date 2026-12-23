@@ -115,7 +115,7 @@ export default function TitleScreen() {
           </View>
           {chapters.data?.length ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-              <View style={desktop ? undefined : { flex: 1 }}>
+              <View style={{ flex: 1 }}>
                 <SearchField value={find} onChangeText={setFind} placeholder="Find a chapter, like 1" accessibilityLabel="Find a chapter" />
               </View>
               <IconButton
@@ -163,7 +163,7 @@ export default function TitleScreen() {
           return (
             <Press onPress={() => read(item)} onLongPress={() => setMarking(item)} accessibilityHint="Long press to mark it read or unread" accessibilityRole="button" accessibilityLabel={item.name} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, minHeight: 52 }}>
               {done ? <Icon name="checkmark" size={t.size.icon.sm} color={t.c.textTertiary} /> : null}
-              <Txt variant="body" tone={done ? 'tertiary' : 'primary'} color={here ? t.c.accent : undefined} style={desktop ? undefined : { flex: 1 }} numberOfLines={1}>
+              <Txt variant="body" tone={done ? 'tertiary' : 'primary'} color={here ? t.c.accent : undefined} style={{ flex: 1 }} numberOfLines={1}>
                 {item.name}
               </Txt>
               {item.date ? (
