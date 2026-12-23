@@ -1,7 +1,8 @@
+import { useDesktop } from '@/ui/desktop';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { Pressable, ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemePicker } from '@/features/settings/ThemePicker';
 import { signOut, useIncludeSpecials, useTraktDisconnect, useTraktStatus, useTraktSync } from '@zenith/api/data/account';
@@ -299,17 +300,40 @@ export default function SettingsScreen() {
     ) : null,
   };
 
+  const desktop = useDesktop();
+  // The desktop: the groups listed on the left, one at a time (a search shows every match).
+  const [section, setSection] = useState<string>(GROUPS[0]);
   const matches = useMemo(() => filterSettings(query), [query]);
   const groups = GROUPS.map((g) => ({
     g,
     items: matches.filter((e) => e.group === g && available[e.id] !== false && rows[e.id]).map((e) => rows[e.id]),
   })).filter((x) => x.items.length);
 
+  const byList = desktop && !query.trim();
+  const current = groups.some((x) => x.g === section) ? section : groups[0]?.g;
+
   return (
-    <View style={{ flex: 1, backgroundColor: t.c.page }}>
+    <View style={{ flex: 1, backgroundColor: t.c.page, flexDirection: desktop ? 'row' : 'column' }}>
+      {desktop ? (
+        <View style={{ width: 220, padding: t.space.lg, gap: t.space.xs, borderRightWidth: t.size.hairline, borderRightColor: t.c.outline }}>
+          {GROUPS.filter((g) => !query.trim() && groups.some((x) => x.g === g)).map((g) => (
+            <Pressable
+              key={g}
+              onPress={() => setSection(g)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: current === g }}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space.md, borderRadius: t.radius.card, backgroundColor: current === g ? t.c.fillSelected : 'transparent' }}
+            >
+              <Txt variant="label" tone={current === g ? 'accent' : 'primary'}>
+                {g}
+              </Txt>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: insets.top + t.space.lg, paddingBottom: insets.bottom + t.space.xxxl, gap: t.space.xxl, width: '100%', maxWidth: 720, alignSelf: 'center' }}
+        contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: insets.top + t.space.lg, paddingBottom: insets.bottom + t.space.xxxl, gap: t.space.xxl, width: '100%', maxWidth: 720, alignSelf: desktop ? 'flex-start' : 'center' }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Txt variant="largeTitle" style={{ flex: 1 }} accessibilityRole="header">
@@ -321,7 +345,7 @@ export default function SettingsScreen() {
         <SearchField value={query} onChangeText={setQuery} placeholder="Search settings" accessibilityLabel="Search settings" />
 
         {groups.length ? (
-          groups.map(({ g, items }) => (
+          groups.filter((x) => !byList || x.g === current).map(({ g, items }) => (
             <Group key={g} title={g}>
               {items}
             </Group>
