@@ -2,7 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { useDesktop } from '@/ui/desktop';
 import { makeStyles, useTheme } from '@/ui/theme';
+import { Text } from './Text';
 import { PressableScale } from './PressableScale';
 
 /**
@@ -12,6 +14,18 @@ import { PressableScale } from './PressableScale';
 export function Fab() {
   const t = useTheme();
   const styles = useStyles();
+  // The desktop has no floating round button: a labelled one at the top right
+  // (left of the screen's own header icon).
+  if (useDesktop()) {
+    return (
+      <PressableScale onPress={() => router.push('/search')} accessibilityRole="button" accessibilityLabel="Search and add a show or movie" style={styles.top}>
+        <Ionicons name="add" size={18} color={t.c.onAccent} />
+        <Text variant="bodyStrong" style={{ color: t.c.onAccent }}>
+          Add
+        </Text>
+      </PressableScale>
+    );
+  }
   return (
     <PressableScale
       onPress={() => router.push('/search')}
@@ -29,6 +43,18 @@ export function Fab() {
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
+  top: {
+    position: 'absolute',
+    top: t.space.md,
+    right: 88,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.space.xs,
+    minHeight: 40,
+    paddingHorizontal: t.space.lg,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.c.accent,
+  },
   fab: {
     position: 'absolute',
     right: t.space.lg,

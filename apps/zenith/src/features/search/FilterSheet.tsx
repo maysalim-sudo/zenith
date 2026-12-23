@@ -12,7 +12,10 @@ const YEARS = Array.from({ length: 8 }, (_, i) => new Date().getFullYear() - i);
 const RATINGS = [6, 7, 8];
 
 /** Every way to narrow a search. Tapping a chosen chip again clears it. */
-export function FilterSheet({ visible, onClose, filters, onChange, onReset }: { visible: boolean; onClose: () => void; filters: SearchFilters; onChange: (p: Partial<SearchFilters>) => void; onReset: () => void }) {
+type FilterProps = { filters: SearchFilters; onChange: (p: Partial<SearchFilters>) => void; onReset: () => void };
+
+/** Every way to narrow a search. Tapping a chosen chip again clears it. */
+function Groups({ filters, onChange }: Omit<FilterProps, 'onReset'>) {
   const styles = useStyles();
   const group = <T extends string | number>(title: string, options: [T, string][], value: T | null, pick: (v: T | null) => void, hint?: string) => (
     <View style={styles.group}>
@@ -30,8 +33,7 @@ export function FilterSheet({ visible, onClose, filters, onChange, onReset }: { 
     </View>
   );
   return (
-    <Sheet visible={visible} onClose={onClose} title="Filters">
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+    <>
         {group('Sort by', SORTS, filters.sort, (v) => onChange({ sort: v ?? 'best' }))}
         {group('Genre', (Object.keys(SEARCH_GENRES) as GenreKey[]).map((k) => [k, SEARCH_GENRES[k].label]), filters.genre, (genre) => onChange({ genre }))}
         {group('Original language', LANGUAGES.map((l) => [l.code, l.label]), filters.language, (language) => onChange({ language }))}
@@ -39,6 +41,27 @@ export function FilterSheet({ visible, onClose, filters, onChange, onReset }: { 
         {group('Rating at least', RATINGS.map((r) => [r, `★ ${r}`]), filters.rating, (rating) => onChange({ rating }))}
         {group('Country', COUNTRIES.map((c) => [c.code, c.label]), filters.country, (country) => onChange({ country }), 'Used while browsing, not while typing.')}
         {group('Shows', [['airing', 'Still airing'], ['ended', 'Ended']], filters.status, (status) => onChange({ status }), 'Used while browsing, not while typing.')}
+    </>
+  );
+}
+
+/** The desktop's filters: a column beside the results, always in view. */
+export function FilterColumn({ filters, onChange, onReset }: FilterProps) {
+  const styles = useStyles();
+  return (
+    <ScrollView style={styles.column} contentContainerStyle={styles.body}>
+      <Groups filters={filters} onChange={onChange} />
+      <Button label="Clear all" variant="secondary" onPress={onReset} />
+    </ScrollView>
+  );
+}
+
+export function FilterSheet({ visible, onClose, filters, onChange, onReset }: FilterProps & { visible: boolean; onClose: () => void }) {
+  const styles = useStyles();
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Filters">
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
+        <Groups filters={filters} onChange={onChange} />
       </ScrollView>
       <View style={styles.actions}>
         <Button label="Clear all" variant="secondary" onPress={onReset} style={{ flex: 1 }} />
@@ -51,6 +74,7 @@ export function FilterSheet({ visible, onClose, filters, onChange, onReset }: { 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
     scroll: { maxHeight: 440 },
+    column: { width: 280, flexGrow: 0, borderRightWidth: t.size.hairline, borderRightColor: t.c.outline },
     body: { gap: t.space.lg, paddingBottom: t.space.md, paddingHorizontal: t.space.lg },
     group: { gap: t.space.sm },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
