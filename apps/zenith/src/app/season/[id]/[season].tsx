@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
+import { useDesktop } from '@/ui/desktop';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -28,6 +29,7 @@ export default function SeasonScreen() {
   const season = useSeason(tvId, n);
   const { data: entry } = useEntry('tv', tvId);
   const { add, progress } = useLibraryActions();
+  const desktop = useDesktop();
   const [busy, setBusy] = useState<string | null>(null);
 
   const episodes = season.data?.episodes ?? [];
@@ -63,7 +65,7 @@ export default function SeasonScreen() {
     const isWatched = !!entry?.progress && !specials && !isAfter(at, entry.progress);
     const key = String(ep.episodeNumber);
     return (
-      <View style={styles.row}>
+      <View style={[styles.row, desktop && { flex: 1, maxWidth: '50%' }]}>
         <Pressable
           style={{ flex: 1, gap: 4 }}
           onPress={() =>
@@ -108,10 +110,10 @@ export default function SeasonScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.frame}>
+      <View style={[styles.frame, desktop && styles.frameWide]}>
         <View style={styles.header}>
           <IconButton icon="arrow-back" tone="plain" accessibilityLabel="Back" onPress={() => router.back()} />
-          <Text variant="heading" numberOfLines={1} style={styles.headerTitle}>
+          <Text variant="heading" numberOfLines={1} style={[styles.headerTitle, desktop && { textAlign: 'left' }]}>
             {season.data?.name ?? `Season ${n}`}
           </Text>
           {anyAired ? (
@@ -148,6 +150,9 @@ export default function SeasonScreen() {
           <Loading />
         ) : (
           <FlatList
+            key={desktop ? 'two' : 'one'}
+            numColumns={desktop ? 2 : 1}
+            columnWrapperStyle={desktop ? { gap: t.space.xxl } : undefined}
             data={episodes}
             keyExtractor={(e) => String(e.episodeNumber)}
             renderItem={renderEpisode}
@@ -164,6 +169,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  frameWide: { maxWidth: 1320, paddingHorizontal: t.space.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, paddingHorizontal: t.space.sm, paddingVertical: t.space.sm },
   headerTitle: { flex: 1, textAlign: 'center', ...t.text.cardTitle },
   markAll: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

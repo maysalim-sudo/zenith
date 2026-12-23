@@ -38,6 +38,7 @@ import { seasonWatchedCount } from '@/lib/progress';
 import { daysUntil, episodeCode, plural, poster, profile, relativeDay, STATUS_LABEL } from '@zenith/api/lib/format';
 import type { LibraryItem, MediaType, MovieDetails, ProgressAction, SeasonSummary, TvDetails } from '@zenith/api/lib/types';
 import { toast } from '@/store/toast';
+import { useDesktop } from '@/ui/desktop';
 import { font, makeStyles, useTheme } from '@/ui/theme';
 
 const BACKDROP = 440;
@@ -54,6 +55,7 @@ export default function TitleScreen() {
   const query = type === 'tv' ? tv : movie;
   const { data: entry } = useEntry(type, id);
   const insets = useSafeAreaInsets();
+  const desktop = useDesktop();
   const { width } = useWindowDimensions();
   // The page takes its colour from the poster (Poster colour setting), fading in when it's new.
   const pal = usePosterPalette(poster(details?.posterPath ?? null, 'w185'));
@@ -141,41 +143,58 @@ export default function TitleScreen() {
               <TitlePlayer type={type} details={details} entry={entry} scrolledPast={past} startSignal={startSignal} scrollY={scrollY} top={insets.top + 64} />
             </View>
           ) : null}
-          <View style={[styles.content, { paddingTop: details ? 0 : insets.top + 64 }]}>
+          <View style={[styles.content, desktop && styles.contentWide, { paddingTop: details ? 0 : insets.top + 64 }]}>
             {!details ? (
               <DetailsSkeleton posterWidth={posterWidth} />
             ) : (
               <>
-                <View style={{ alignItems: 'center' }}>
-                  <Poster path={details.posterPath} title={details.title} width={posterWidth} size="w500" rounded={t.radius.tile} style={styles.poster} />
-                  {details.rating ? (
-                    <View style={styles.rating}>
-                      <Text variant="micro" style={styles.ratingBadge}>
-                        TMDB
-                      </Text>
-                      <Text variant="bodyStrong">{details.rating}</Text>
+                {(() => {
+                  const art = (
+                    <View style={{ alignItems: 'center' }}>
+                      <Poster path={details.posterPath} title={details.title} width={desktop ? 260 : posterWidth} size="w500" rounded={t.radius.tile} style={styles.poster} />
+                      {details.rating ? (
+                        <View style={styles.rating}>
+                          <Text variant="micro" style={styles.ratingBadge}>
+                            TMDB
+                          </Text>
+                          <Text variant="bodyStrong">{details.rating}</Text>
+                        </View>
+                      ) : null}
                     </View>
-                  ) : null}
-                </View>
-
-                <Actions details={details} type={type} entry={entry} />
-                {type === 'movie' ? (
-                  <PlayButton mediaType="movie" tmdbId={details.tmdbId} style={{ marginTop: t.space.md }} onPress={playHere} />
-                ) : (
-                  <PlayButton
-                    mediaType="tv"
-                    tmdbId={details.tmdbId}
-                    {...nextToPlay((details as TvDetails).seasons ?? [], entry?.progress ?? null)}
-                    style={{ marginTop: t.space.md }}
-                    onPress={playHere}
-                  />
-                )}
-                <Facts details={details} type={type} />
-
-                <Text variant="title" accessibilityRole="header" style={{ marginTop: t.space.xxl }}>
-                  {details.title}
-                </Text>
-                <Overview text={details.overview} />
+                  );
+                  const next = type === 'tv' ? nextToPlay((details as TvDetails).seasons ?? [], entry?.progress ?? null) : {};
+                  const buttons = (
+                    <>
+                      <Actions details={details} type={type} entry={entry} />
+                      <PlayButton mediaType={type} tmdbId={details.tmdbId} {...next} style={[{ marginTop: t.space.md }, desktop && styles.leftItem]} onPress={playHere} />
+                    </>
+                  );
+                  const heading = (
+                    <Text variant="title" accessibilityRole="header" style={{ marginTop: desktop ? 0 : t.space.xxl }}>
+                      {details.title}
+                    </Text>
+                  );
+                  // The desktop: poster on the left, everything about the title beside it.
+                  return desktop ? (
+                    <View style={styles.columns}>
+                      {art}
+                      <View style={{ flex: 1, maxWidth: 760 }}>
+                        {heading}
+                        <Facts details={details} type={type} />
+                        {buttons}
+                        <Overview text={details.overview} />
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      {art}
+                      {buttons}
+                      <Facts details={details} type={type} />
+                      {heading}
+                      <Overview text={details.overview} />
+                    </>
+                  );
+                })()}
 
                 {type === 'tv' && <NextAiring details={details as TvDetails} />}
                 {details.trailerKey && <Trailer videoKey={details.trailerKey} />}
@@ -201,6 +220,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
   const t = useTheme();
   const styles = useStyles();
   const { add, progress } = useLibraryActions();
+  const desktop = useDesktop();
   const tv = type === 'tv' ? (details as TvDetails) : null;
 
   const addAs = async (status: LibraryItem['status']) => {
@@ -217,7 +237,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
     const primary = type === 'tv' ? 'watching' : 'plan_to_watch';
     const secondary = type === 'tv' ? 'plan_to_watch' : 'completed';
     return (
-      <View style={styles.addWrap}>
+      <View style={[styles.addWrap, desktop && styles.addWide]}>
         <PressableScale
           onPress={() => addAs(primary)}
           disabled={add.isPending}
@@ -265,7 +285,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
           icon={entry.isWatched ? 'checkmark-circle' : 'checkmark'}
           variant={entry.isWatched ? 'secondary' : 'primary'}
           loading={progress.isPending}
-          style={{ flex: 1 }}
+          style={desktop ? undefined : { flex: 1 }}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             progress.mutate({ item: entry, action: { type: entry.isWatched ? 'unwatch' : 'watch' } });
@@ -279,7 +299,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
   const total = tv?.numberOfEpisodes || entry.totalEpisodes || 0;
   return (
     <View style={{ gap: t.space.md, marginTop: t.space.xxl }}>
-      <View style={{ alignItems: 'center' }}>{statusChip}</View>
+      <View style={{ alignItems: desktop ? 'flex-start' : 'center' }}>{statusChip}</View>
       <View style={styles.progressRow}>
         <ProgressBar value={total ? watched / total : 0} height={6} style={{ flex: 1 }} />
         <Text variant="caption" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
@@ -292,6 +312,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
 
 function Facts({ details, type }: { details: TvDetails | MovieDetails; type: MediaType }) {
   const t = useTheme();
+  const desktop = useDesktop();
   const styles = useStyles();
   const tv = type === 'tv' ? (details as TvDetails) : null;
   const status = tv?.status === 'Returning Series' ? 'Running' : tv?.status === 'Canceled' ? 'Canceled' : tv?.status === 'Ended' ? 'Ended' : null;
@@ -304,7 +325,7 @@ function Facts({ details, type }: { details: TvDetails | MovieDetails; type: Med
   ].filter(Boolean) as string[];
   if (!chips.length) return null;
   return (
-    <View style={styles.facts}>
+    <View style={[styles.facts, desktop && styles.factsWide]}>
       {chips.map((c, i) => (
         <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
           {i > 0 && <View style={styles.dot} />}
@@ -368,6 +389,7 @@ function NextAiring({ details }: { details: TvDetails }) {
 
 function Trailer({ videoKey }: { videoKey: string }) {
   const t = useTheme();
+  const desktop = useDesktop();
   const styles = useStyles();
   return (
     <View style={styles.section}>
@@ -379,7 +401,7 @@ function Trailer({ videoKey }: { videoKey: string }) {
         onPress={() => WebBrowser.openBrowserAsync(`https://www.youtube.com/watch?v=${videoKey}`)}
         accessibilityRole="button"
         accessibilityLabel="Play trailer"
-        style={styles.trailer}
+        style={[styles.trailer, desktop && { maxWidth: 560 }]}
       >
         <Image source={{ uri: `https://img.youtube.com/vi/${videoKey}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
         <View style={styles.play}>
@@ -550,6 +572,11 @@ const useStyles = makeStyles((t) =>
   barTitle: { flex: 1 },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   content: { paddingHorizontal: t.space.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  contentWide: { maxWidth: 1320 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.xxl },
+  leftItem: { alignSelf: 'flex-start' },
+  addWide: { alignItems: 'flex-start', marginTop: t.space.lg },
+  factsWide: { justifyContent: 'flex-start', marginTop: t.space.md },
   poster: {
     shadowColor: '#000', /* raw-ok: shadows are black in every theme (DESIGN.md) */
     shadowOpacity: 0.55,
