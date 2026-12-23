@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useDesktop } from '@/ui/desktop';
 import { router } from 'expo-router';
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,11 +60,12 @@ export default function UpNextScreen() {
   const kind = usePrefs((s) => s.upNextKind);
   const setKind = usePrefs((s) => s.setUpNextKind);
   const user = useSession((s) => s.user);
+  const desktop = useDesktop();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.topBar}>
-        <View style={{ flex: 1 }}>
+      <View style={[styles.topBar, desktop && styles.wide]}>
+        <View style={desktop ? undefined : { flex: 1 }}>
           <Segmented<UpNextKind>
             value={kind}
             onChange={setKind}
@@ -89,6 +91,7 @@ function ShowsList({ guest }: { guest: boolean }) {
   const { data, isLoading, isError, error, refetch } = useUpNext();
   const watch = useWatchNext();
   const sort = usePrefs((s) => s.upNextSort);
+  const desktop = useDesktop();
   const [refreshing, setRefreshing] = useState(false);
   const [showWaiting, setShowWaiting] = useState(true);
 
@@ -110,7 +113,7 @@ function ShowsList({ guest }: { guest: boolean }) {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, desktop && styles.wide]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.c.accent} colors={[t.c.accent]} />}
     >
       {guest && <GuestBanner />}
@@ -123,13 +126,13 @@ function ShowsList({ guest }: { guest: boolean }) {
       ) : (
         // Cards are already there on launch; only later changes animate.
         <LayoutAnimationConfig skipEntering>
-          {watching.map((entry, i) => (
-            <Fragment key={entry.show.tmdbId}>
-              <Animated.View layout={REFLOW} entering={ENTER} exiting={EXIT}>
+          <View style={desktop && styles.cards}>
+            {watching.map((entry) => (
+              <Animated.View key={entry.show.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT} style={desktop && styles.half}>
                 <UpNextCard entry={entry} onWatch={onWatch} />
               </Animated.View>
-            </Fragment>
-          ))}
+            ))}
+          </View>
 
           {waiting.length > 0 && (
             <Animated.View layout={REFLOW}>
@@ -149,12 +152,14 @@ function ShowsList({ guest }: { guest: boolean }) {
                   </PressableScale>
                 }
               />
-              {showWaiting &&
-                waiting.map((entry) => (
-                  <Animated.View key={entry.show.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT}>
-                    <UpNextCard entry={entry} onWatch={onWatch} />
-                  </Animated.View>
-                ))}
+              <View style={desktop && styles.cards}>
+                {showWaiting &&
+                  waiting.map((entry) => (
+                    <Animated.View key={entry.show.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT} style={desktop && styles.half}>
+                      <UpNextCard entry={entry} onWatch={onWatch} />
+                    </Animated.View>
+                  ))}
+              </View>
             </Animated.View>
           )}
         </LayoutAnimationConfig>
@@ -168,6 +173,7 @@ function MoviesList() {
   const styles = useStyles();
   const { data, isLoading, isError, error, refetch } = useLibrary();
   const { progress } = useLibraryActions();
+  const desktop = useDesktop();
   const pending = usePendingRemovals();
   const movies = useMemo(
     () => (data ?? []).filter((i) => !pending.has(itemKey(i.mediaType, i.tmdbId)) && i.mediaType === 'movie' && !i.isWatched && ['plan_to_watch', 'watching'].includes(i.status)),
@@ -193,7 +199,7 @@ function MoviesList() {
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, desktop && styles.wide]}>
       <HomeRows />
       {movies.length === 0 ? (
         <GlowEmpty
@@ -202,13 +208,13 @@ function MoviesList() {
         />
       ) : (
         <LayoutAnimationConfig skipEntering>
-          {movies.map((m, i) => (
-            <Fragment key={m.tmdbId}>
-              <Animated.View layout={REFLOW} entering={ENTER} exiting={EXIT}>
+          <View style={desktop && styles.cards}>
+            {movies.map((m) => (
+              <Animated.View key={m.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT} style={desktop && styles.half}>
                 <MovieCard item={m} onWatch={onWatch} />
               </Animated.View>
-            </Fragment>
-          ))}
+            ))}
+          </View>
         </LayoutAnimationConfig>
       )}
     </ScrollView>
@@ -267,6 +273,9 @@ const useStyles = makeStyles((t) =>
     alignSelf: 'center',
   },
   content: { paddingHorizontal: t.space.lg, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  wide: { maxWidth: 1400, alignSelf: 'flex-start', paddingHorizontal: t.space.xxl },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.lg, alignItems: 'flex-start' },
+  half: { width: '48%', minWidth: 420, flexGrow: 1, maxWidth: 680 },
   toggle: { paddingVertical: 4, paddingHorizontal: 8 },
   banner: {
     flexDirection: 'row',

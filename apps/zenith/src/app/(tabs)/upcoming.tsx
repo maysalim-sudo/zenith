@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useDesktop } from '@/ui/desktop';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -38,6 +39,7 @@ export function UpcomingView({ switcher }: { switcher?: React.ReactNode }) {
   const { data, isLoading, isError, error, refetch, isRefetching } = useCalendar();
   const episodes = data?.episodes ?? [];
   // Narrow phones: a smaller poster leaves the episode label room to breathe.
+  const desktop = useDesktop();
   const posterWidth = useWindowDimensions().width < 380 ? 60 : 80;
 
   return (
@@ -46,7 +48,7 @@ export function UpcomingView({ switcher }: { switcher?: React.ReactNode }) {
         contentContainerStyle={{ paddingBottom: 120 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={t.c.accent} colors={[t.c.accent]} />}
       >
-        <View style={styles.frame}>
+        <View style={[styles.frame, desktop && styles.frameWide]}>
           <ScreenHeader title="Upcoming" subtitle="Don't miss out on these upcoming releases" />
           {switcher}
           {isLoading ? (
@@ -131,6 +133,7 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.c.page },
   frame: { width: '100%', maxWidth: 720, alignSelf: 'center' },
+  frameWide: { maxWidth: 900, alignSelf: 'flex-start' },
   timeline: { paddingHorizontal: t.space.lg },
   rail: { position: 'absolute', left: t.space.lg, top: 0, bottom: 0, width: RAIL, borderRadius: RAIL / 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space.lg, paddingVertical: t.space.md },
