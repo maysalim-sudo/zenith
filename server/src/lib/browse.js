@@ -10,11 +10,12 @@ const NEW_MIN_VOTES = 3; // keeps empty placeholder entries out of Newest
 const TAG_POPULAR_MIN_VOTES = 3;
 const TAG_TOP_MIN_VOTES = 10;
 
-// TMDB keyword ids for the tags Browse offers.
-const TAGS = { ecchi: 195669 };
+// TMDB keyword ids for the tags Browse offers. Hentai titles are marked adult on TMDB,
+// so they only show when the app asks for adult titles.
+const TAGS = { ecchi: 195669, hentai: 198385 };
 
 /**
- * @param {{type:'tv'|'movie', country?:string, genre?:number, tag?:'ecchi', adult?:boolean, sort:'popular'|'top'|'new', page:number}} f
+ * @param {{type:'tv'|'movie', country?:string, genre?:number, tag?:'ecchi'|'hentai', adult?:boolean, sort:'popular'|'top'|'new', page:number}} f
  * @param {Date} now
  */
 function browseParams(f, now = new Date()) {

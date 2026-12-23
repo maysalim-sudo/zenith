@@ -48,7 +48,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'librarySort', group: 'Library', title: 'Sort Library', keywords: ['order', 'sort', 'alphabetical', 'recent', 'added', 'my list'] },
   { id: 'homeRows', group: 'Browse', title: 'Rows', keywords: ['order', 'rows', 'hide', 'show', 'trending', 'anime', 'continue', 'arrange', 'home', 'pinned'] },
   { id: 'hero', group: 'Browse', title: 'Big poster at the top', keywords: ['hero', 'banner', 'header', 'pick'] },
-  { id: 'watchAdultTitles', group: 'Browse', title: 'Adult shows and movies', keywords: ['18+', 'nsfw', 'ecchi', 'mature', 'explicit', 'browse', 'search', 'adult'] },
+  { id: 'watchAdultTitles', group: 'Browse', title: 'Adult shows and movies', keywords: ['18+', 'nsfw', 'hentai', 'ecchi', 'mature', 'explicit', 'browse', 'search', 'adult'] },
   { id: 'autoplayNext', group: 'Player', title: 'Play next episode', keywords: ['autoplay', 'next', 'countdown', 'binge'] },
   { id: 'subtitleLanguage', group: 'Player', title: 'Subtitle language', keywords: ['subtitles', 'captions', 'language', 'cc'] },
   { id: 'resume', group: 'Player', title: 'Resume', keywords: ['continue', 'where you stopped', 'start over', 'position'] },

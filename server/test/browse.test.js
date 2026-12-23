@@ -49,5 +49,5 @@ test('a tag asks for its TMDB keyword with lower vote floors', () => {
 
 test('adult titles only when asked', () => {
   assert.equal(browseParams({ type: 'tv', sort: 'popular', page: 1 }, today).include_adult, false);
-  assert.equal(browseParams({ type: 'tv', tag: 'ecchi', adult: true, sort: 'popular', page: 1 }, today).include_adult, true);
+  assert.equal(browseParams({ type: 'tv', tag: 'hentai', adult: true, sort: 'popular', page: 1 }, today).include_adult, true);
 });

@@ -54,7 +54,7 @@ Dropped: Gen Z mode and download. On the phone it stacks in one column.
 - Push `feat/zenith-desktop` and open its pull request (needs Salim's yes).
 
 ## 6. Read
-- Sources still to add: Paradise BL, Area Manga, the six custom sites. (No hentai tag or hentai sources: Salim, 2026-12-23.)
+- Sources still to add: Paradise BL, Area Manga, the six custom sites, ArHentai.
 - Manga inside the new search.
 
 ## 7. The swap
