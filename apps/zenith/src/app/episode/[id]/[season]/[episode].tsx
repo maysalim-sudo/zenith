@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Badge } from '@/components/Chip';
-import { Loading } from '@/components/States';
+import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { Text } from '@/components/Text';
 import { PlayButton } from '@/watch/PlayButton';
 import { useSeason, useTv } from '@zenith/api/data/catalog';
@@ -53,7 +53,11 @@ export default function EpisodeSheet() {
 
   return (
     <View style={[styles.sheet, { paddingBottom: insets.bottom + t.space.lg }]}>
-      {!ep ? (
+      {!ep && season.isError ? (
+        <ErrorState message={(season.error as Error).message} onRetry={() => season.refetch()} />
+      ) : !ep && season.data ? (
+        <EmptyState icon="film-outline" title="No details for this episode yet" />
+      ) : !ep ? (
         <Loading />
       ) : (
         <>

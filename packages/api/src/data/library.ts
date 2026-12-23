@@ -20,7 +20,8 @@ import { useScope, useSession } from '../store/session';
 import { toast } from '@zenith/host';
 
 /** How long saved data stays usable offline (and in the on-device cache). */
-export const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+// (21 days: a browser timer can't count past 24.8, and would drop the data at once.)
+export const CACHE_MAX_AGE = 21 * 24 * 60 * 60 * 1000;
 
 export const queryClient = new QueryClient({
   defaultOptions: {

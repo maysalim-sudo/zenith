@@ -1,7 +1,9 @@
+import { Button } from '@/components/Button';
+import { ErrorState, Loading } from '@/components/States';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { UpNextCard } from '@/watch/features/player/UpNextCard';
 import { useMovie, useTv } from '@zenith/api/data/catalog';
 import { useEntry } from '@zenith/api/data/library';
@@ -37,7 +39,8 @@ export default function PlayScreen() {
   const { player: prefs } = useWatchSettings();
   const tv = useTv(type === 'tv' ? id : 0);
   const movie = useMovie(type === 'movie' ? id : 0);
-  const details = type === 'tv' ? tv.data : movie.data;
+  const query = type === 'tv' ? tv : movie;
+  const details = query.data;
   const { data: entry, isSuccess: entryKnown } = useEntry(type, id);
   const positions = useTitlePositions(type, id);
   const savePosition = useSavePosition();
@@ -173,8 +176,13 @@ export default function PlayScreen() {
           onEnded={() => next && (prefs.autoplayNext ? setEndedAt(Date.now()) : undefined)}
           onNext={next ? goNext : undefined}
         />
+      ) : query.isError ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+          <ErrorState message={(query.error as Error).message} onRetry={() => query.refetch()} />
+          <Button label="Back" variant="secondary" onPress={() => router.back()} />
+        </View>
       ) : (
-        <ActivityIndicator color={t.c.accent} style={{ flex: 1 }} />
+        <Loading style={{ flex: 1 }} />
       )}
       {secondsLeft !== null && secondsLeft > 0 && next ? (
         <UpNextCard

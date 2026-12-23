@@ -14,6 +14,8 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from '@/components/Keyboard';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { BootScreen } from '@/components/BootScreen';
+import { CrashScreen } from '@/components/CrashScreen';
 import { useMe } from '@zenith/api/data/account';
 import { CACHE_MAX_AGE, queryClient } from '@zenith/api/data/library';
 import '@zenith/api/lib/network'; // connects React Query to the device's online/offline state
@@ -25,6 +27,9 @@ import { UndoBar } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 import { startIconSync } from '@/ui/theme/iconSync';
 import { startMangaSync } from '@/read/store/sync';
+
+/** Expo Router shows this when anything below throws while drawing. */
+export { CrashScreen as ErrorBoundary };
 
 SplashScreen.preventAutoHideAsync();
 startIconSync();
@@ -73,9 +78,10 @@ export default function RootLayout() {
     SplashScreen.hideAsync();
   }, [ready]);
 
-  // Render nothing until the stored session, the saved theme and Inter are
+  // Only the boot screen until the stored session, the saved theme and Inter are
   // ready, so we never flash the guest UI, the wrong colours or the wrong font.
-  if (!ready) return null;
+  // (On the phone the splash covers it, and is lifted if starting gets stuck.)
+  if (!ready) return <BootScreen onStuck={() => void SplashScreen.hideAsync()} />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.page }}>
