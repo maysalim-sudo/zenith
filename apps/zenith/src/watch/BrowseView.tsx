@@ -138,7 +138,7 @@ export function BrowseView({ switcher }: { switcher: React.ReactNode }) {
 
 function BrowseRail({ title, filter }: { title: string; filter: BrowseFilter }) {
   const adult = useWatchSettings().adultTitles;
-  // An adult row (like Hentai) stays off Home while adult titles are off.
+  // An adult row stays off Home while adult titles are off.
   const q = useBrowse(filter, adult || !needsAdult(filter));
   if (!adult && needsAdult(filter)) return null;
   const items = flat(q.data?.pages);

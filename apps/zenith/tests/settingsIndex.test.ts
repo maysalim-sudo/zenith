@@ -50,7 +50,7 @@ test('Player and Browse have Streaming\'s settings; the Streaming link is gone',
 });
 
 test('player and browse settings are findable by the words people use', () => {
-  for (const [q, id] of [['subtitles', 'subtitleLanguage'], ['1080p', 'quality'], ['autoplay', 'autoplayNext'], ['hero', 'hero'], ['double tap', 'gestures'], ['hentai', 'watchAdultTitles'], ['rows', 'homeRows']] as const) {
+  for (const [q, id] of [['subtitles', 'subtitleLanguage'], ['1080p', 'quality'], ['autoplay', 'autoplayNext'], ['hero', 'hero'], ['double tap', 'gestures'], ['18+', 'watchAdultTitles'], ['rows', 'homeRows']] as const) {
     assert.ok(filterSettings(q).some((e) => e.id === id), q);
   }
 });

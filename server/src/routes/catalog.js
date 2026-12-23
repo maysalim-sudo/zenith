@@ -90,7 +90,7 @@ router.get(
       type: z.enum(['tv', 'movie']).default('tv'),
       country: z.string().regex(/^[A-Z]{2}$/).optional(),
       genre: z.coerce.number().int().positive().optional(),
-      tag: z.enum(['ecchi', 'hentai']).optional(),
+      tag: z.enum(['ecchi']).optional(),
       adult,
       sort: z.enum(['popular', 'top', 'new']).default('popular'),
       page,

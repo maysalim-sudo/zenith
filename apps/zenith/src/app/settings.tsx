@@ -162,7 +162,7 @@ export default function SettingsScreen() {
       <Row
         key="watchAdultTitles"
         title="Adult shows and movies"
-        subtitle="Shows titles marked 18+, like hentai, in Browse. Only on this phone."
+        subtitle="Shows titles marked 18+ in Browse. Only on this phone."
         right={<Switch label="Adult shows and movies" value={watch.adultTitles} onValueChange={(on) => (on ? setAskWatchAdult(true) : setWatchSettings({ adultTitles: false }))} />}
       />
     ),

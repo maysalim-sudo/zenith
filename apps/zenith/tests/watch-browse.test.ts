@@ -34,12 +34,12 @@ test('a tag goes in the path and the name, adult only when asked', () => {
   assert.equal(browseLabel({ ...ecchi, sort: 'top' }), 'Top rated Japanese animation ecchi series');
 });
 
-test('adult picks and tags stay hidden until adult titles are on', () => {
-  assert.ok(!presetsFor(false).some((p) => p.id === 'hentai'));
-  assert.ok(presetsFor(false).some((p) => p.id === 'ecchi'));
-  assert.ok(presetsFor(true).some((p) => p.id === 'hentai'));
-  assert.deepEqual(tagsFor(false).map((t) => t.key), ['ecchi']);
-  assert.equal(needsAdult({ type: 'tv', country: null, genre: null, sort: 'popular', tag: 'hentai' }), true);
+test('there is no hentai pick or tag, adult titles on or off', () => {
+  for (const adult of [false, true]) {
+    assert.ok(!presetsFor(adult).some((p) => p.id === 'hentai'));
+    assert.deepEqual(tagsFor(adult).map((t) => t.key), ['ecchi']);
+  }
+  assert.equal(readFilter({ type: 'tv', sort: 'popular', tag: 'hentai' })?.tag, undefined);
 });
 
 test('a saved tag is kept, an unknown one dropped', () => {

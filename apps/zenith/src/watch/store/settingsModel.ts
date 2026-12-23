@@ -51,7 +51,7 @@ export interface Settings {
     /** Volume boost (Linux desktop's own video only). */
     boost: (typeof BOOSTS)[number];
   };
-  /** Titles TMDB marks adult (like hentai) in Search, Browse and pinned rows. Off by default, kept on this phone only. */
+  /** Titles TMDB marks adult in Search, Browse and pinned rows. Off by default, kept on this phone only. */
   adultTitles: boolean;
 }
 

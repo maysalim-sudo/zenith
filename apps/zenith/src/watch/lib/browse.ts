@@ -3,7 +3,7 @@
 
 export type BrowseType = 'tv' | 'movie';
 export type BrowseSort = 'popular' | 'top' | 'new';
-export type BrowseTag = 'ecchi' | 'hentai';
+export type BrowseTag = 'ecchi';
 export interface BrowseFilter {
   type: BrowseType;
   country: string | null; // where it's made, ISO 3166 code
@@ -15,7 +15,6 @@ export interface BrowseFilter {
 /** Tags Browse offers. Adult ones show only with Settings › Adult titles on. */
 export const TAGS: { key: BrowseTag; label: string; adult: boolean }[] = [
   { key: 'ecchi', label: 'Ecchi', adult: false },
-  { key: 'hentai', label: 'Hentai', adult: true },
 ];
 
 /** True when the filter only makes sense with adult titles shown. */
@@ -98,7 +97,6 @@ export const PRESETS: { id: string; label: string; filter: BrowseFilter }[] = [
   { id: 'bollywood', label: 'Bollywood', filter: { type: 'movie', country: 'IN', genre: null, sort: 'popular' } },
   { id: 'spanish', label: 'Spanish series', filter: { type: 'tv', country: 'ES', genre: null, sort: 'popular' } },
   { id: 'ecchi', label: 'Ecchi', filter: { type: 'tv', country: 'JP', genre: 16, sort: 'popular', tag: 'ecchi' } },
-  { id: 'hentai', label: 'Hentai', filter: { type: 'tv', country: null, genre: null, sort: 'popular', tag: 'hentai' } },
 ];
 
 /** The quick picks and tags someone sees: adult ones only with adult titles on. */

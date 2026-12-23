@@ -164,8 +164,8 @@ test('browse passes the tag and adult=1 on, and adult defaults to off', async ()
     seen = params;
     return { page: 1, total_pages: 1, results: [] };
   };
-  await call('GET', '/catalog/browse?type=tv&tag=hentai&adult=1');
-  assert.equal(seen.with_keywords, '198385');
+  await call('GET', '/catalog/browse?type=tv&tag=ecchi&adult=1');
+  assert.equal(seen.with_keywords, '195669');
   assert.equal(seen.include_adult, true);
   await call('GET', '/catalog/browse?type=tv&tag=ecchi');
   assert.equal(seen.include_adult, false);
