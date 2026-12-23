@@ -37,6 +37,15 @@ function browseParams(f, now = new Date()) {
   if (f.country) p.with_origin_country = f.country;
   if (f.genre) p.with_genres = String(f.genre);
   if (f.tag) p.with_keywords = String(TAGS[f.tag]);
+  if (f.year) {
+    p[`${dateField}.gte`] = `${f.year}-01-01`;
+    const end = `${f.year}-12-31`;
+    p[`${dateField}.lte`] = end < today ? end : today;
+  }
+  if (f.rating) p['vote_average.gte'] = f.rating;
+  if (f.language) p.with_original_language = f.language;
+  // TMDB show status: 0 returning, 3 ended, 4 cancelled. Films have none.
+  if (f.status && f.type === 'tv') p.with_status = f.status === 'airing' ? '0' : '3|4';
   return p;
 }
 

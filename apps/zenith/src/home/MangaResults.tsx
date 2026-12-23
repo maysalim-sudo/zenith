@@ -9,6 +9,7 @@ import { openTitle, SitePicker } from '@/read/features/search/SitePicker';
 import { searchAll } from '@/read/sources';
 import { DEFAULT_QUERY } from '@/read/sources/filters';
 import { mergeResults, sortCards, type Card } from '@/read/sources/merge';
+import { searchSafe } from '@/read/sources/safety';
 import { enabledSites } from '@/read/sources/sites';
 import { COVER_WIDTH } from '@/read/features/titles/Cover';
 import { getReadingSettings } from '@/read/store/settings';
@@ -42,7 +43,7 @@ function useMangaSearch(text: string) {
       for await (const r of searchAll({ ...DEFAULT_QUERY, text: q, sites }, s.adultTitles)) {
         if (run.current !== id) return;
         if (r.status !== 'ok') continue;
-        merged = mergeResults(merged, r.results);
+        merged = mergeResults(merged, r.results.filter((x) => searchSafe(x, s.adultTitles)));
         setCards(sortCards(merged));
       }
       if (run.current === id) setLoading(false);
@@ -53,12 +54,12 @@ function useMangaSearch(text: string) {
 }
 
 /** The Manga part of Search: up to 12 cards and "See all" into Read's search. */
-export function MangaResults({ text }: { text: string }) {
+export function MangaResults({ text, alone }: { text: string; alone?: boolean }) {
   const t = useTheme();
   const styles = useStyles();
   const { cards, loading } = useMangaSearch(text);
   const [choosing, setChoosing] = useState<Card | null>(null);
-  if (!loading && cards.length === 0) return null;
+  if (!loading && cards.length === 0) return alone ? <Text variant="caption" tone="muted">No manga found.</Text> : null;
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
@@ -92,9 +93,11 @@ export function MangaResults({ text }: { text: string }) {
       ) : (
         <ActivityIndicator color={t.c.accent} style={{ alignSelf: 'flex-start', marginLeft: t.space.lg }} />
       )}
-      <View style={styles.head}>
-        <SectionHeader title="Shows & movies" />
-      </View>
+      {alone ? null : (
+        <View style={styles.head}>
+          <SectionHeader title="Shows & movies" />
+        </View>
+      )}
       <SitePicker card={choosing} onClose={() => setChoosing(null)} />
     </View>
   );

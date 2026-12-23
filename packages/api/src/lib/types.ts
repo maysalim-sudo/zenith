@@ -78,6 +78,9 @@ export interface CatalogItem {
   year: number | null;
   rating: number | null;
   isAnime?: boolean;
+  /** TMDB genre ids and original language; missing from older servers. */
+  genreIds?: number[];
+  language?: string | null;
 }
 
 /** A Best match pick: a catalog item and the title in your library that led to it. */

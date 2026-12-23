@@ -76,6 +76,6 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 }
 
 const styles = StyleSheet.create({
-  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, alignSelf: 'center', width: '100%', maxWidth: 640 },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, marginHorizontal: 'auto', alignSelf: 'center', width: '100%', maxWidth: 640 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2 },
 });

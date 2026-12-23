@@ -43,6 +43,8 @@ function slim(item, fallbackType) {
     year: Number(String(item.first_air_date || item.release_date || '').slice(0, 4)) || null,
     rating: item.vote_average ? Math.round(item.vote_average * 10) / 10 : null,
     isAnime: (item.genre_ids || []).includes(16) && (item.origin_country || []).includes('JP'),
+    genreIds: item.genre_ids || [],
+    language: item.original_language || null,
   };
 }
 
@@ -93,6 +95,10 @@ router.get(
       tag: z.enum(['ecchi', 'hentai']).optional(),
       adult,
       sort: z.enum(['popular', 'top', 'new']).default('popular'),
+      year: z.coerce.number().int().min(1900).max(2100).optional(),
+      rating: z.coerce.number().int().min(1).max(9).optional(),
+      language: z.string().regex(/^[a-z]{2}$/).optional(),
+      status: z.enum(['airing', 'ended']).optional(),
       page,
     }),
   }),

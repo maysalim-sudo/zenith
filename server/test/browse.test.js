@@ -51,3 +51,16 @@ test('adult titles only when asked', () => {
   assert.equal(browseParams({ type: 'tv', sort: 'popular', page: 1 }, today).include_adult, false);
   assert.equal(browseParams({ type: 'tv', tag: 'hentai', adult: true, sort: 'popular', page: 1 }, today).include_adult, true);
 });
+
+test('year, minimum rating, language and status narrow browse', () => {
+  const p = browseParams({ type: 'tv', sort: 'popular', page: 1, year: 2020, rating: 7, language: 'ko', status: 'ended' }, today);
+  assert.equal(p['first_air_date.gte'], '2020-01-01');
+  assert.equal(p['first_air_date.lte'], '2020-12-31');
+  assert.equal(p['vote_average.gte'], 7);
+  assert.equal(p.with_original_language, 'ko');
+  assert.equal(p.with_status, '3|4');
+  assert.equal(browseParams({ type: 'tv', sort: 'popular', page: 1, status: 'airing' }, today).with_status, '0');
+  const m = browseParams({ type: 'movie', sort: 'popular', page: 1, year: 2020, status: 'ended' }, today);
+  assert.equal(m['primary_release_date.gte'], '2020-01-01');
+  assert.equal(m.with_status, undefined);
+});

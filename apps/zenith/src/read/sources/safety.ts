@@ -31,3 +31,12 @@ export function canShow(t: { genres: string[]; source: SourceId }, adultOn: bool
   if (adultOn) return true;
   return !siteOf(t.source).adult && !isAdult(t.genres, t.source);
 }
+
+/** The Search tab's manga row: nothing hentai, and no adult title set at school. */
+export function searchSafe(t: { genres: string[]; source: SourceId }, adultOn: boolean): boolean {
+  if (!canShow(t, adultOn)) return false;
+  const keys = t.genres.map(genreKey);
+  if (keys.some((g) => g.includes('hentai'))) return false;
+  const adult = siteOf(t.source).adult || isAdult(t.genres, t.source);
+  return !(adult && keys.some((g) => g.includes('school')));
+}
