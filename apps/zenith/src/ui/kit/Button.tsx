@@ -1,3 +1,4 @@
+import { useDesktop } from '../desktop';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -34,6 +35,7 @@ export function Button({
   accessibilityLabel?: string;
 }) {
   const t = useTheme();
+  const desktop = useDesktop();
   const bg: Record<Variant, string> = {
     primary: t.c.accent,
     secondary: t.c.surface3,
@@ -61,6 +63,8 @@ export function Button({
       style={[
         styles.base,
         { height, backgroundColor: bg[variant], borderRadius: t.radius.pill, paddingHorizontal: compact ? t.space.lg : t.space.xxl, gap: t.space.sm },
+        // The desktop: as wide as its words.
+        desktop && !compact && { alignSelf: 'center', minWidth: 160 },
         style,
       ]}
     >
