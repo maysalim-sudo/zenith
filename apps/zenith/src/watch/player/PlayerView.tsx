@@ -30,6 +30,7 @@ import { setPlayerSettings, usePlayerSettings } from './playerSettings';
 import type { PlayableMedia, PlayerCommand, PlayerHandle, PlayerState } from './types';
 import { checkAppMessage } from './protocol';
 import { chrome } from './chrome';
+import { lastServerIndex, rememberServer } from './lastServer';
 import { pickSubtitle } from './subtitlePick';
 import { pickQuality } from './quality';
 import { getWatchSettings } from '@/watch/store/settings';
@@ -60,6 +61,8 @@ export interface PlayerViewProps {
   onBack?: () => void;
   /** Drawn over the video, under the controls (the Next episode card). */
   overlay?: React.ReactNode;
+  /** Which server is in use and whether its own controls are on (for buttons outside the player). */
+  onInfo?: (info: { server: number; servers: string[]; serverControls: boolean }) => void;
 }
 
 /**
@@ -73,8 +76,8 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const { media, resumeAt, autoplay, fullscreen, onFullscreenChange, onState, onEnded, onNext, onBack, overlay } = props;
   const web = useRef<WebViewRef>(null);
   const token = useMemo(makeToken, []);
-  const [providerIndex, setProviderIndex] = useState(0);
-  const tried = useRef(new Set<number>([0]));
+  const [providerIndex, setProviderIndex] = useState(lastServerIndex);
+  const tried = useRef(new Set<number>([providerIndex]));
   const [state, setState] = useState<PlayerState | null>(null);
   const [loading, setLoading] = useState(true);
   const [serverControls, setServerControls] = useState(false);
@@ -134,7 +137,6 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
     web.current?.injectJavaScript(js.command(command));
   }, []);
 
-  useImperativeHandle(ref, () => ({ command: send }), [send]);
 
   // A new title, episode or server: load it in the same page.
   const first = useRef(true);
@@ -154,8 +156,9 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
 
   // A new title or episode starts again from the first server.
   useEffect(() => {
-    tried.current = new Set([0]);
-    setProviderIndex(0);
+    const first = lastServerIndex();
+    tried.current = new Set([first]);
+    setProviderIndex(first);
   }, [media.type, media.id, media.season, media.episode]);
 
   const clearStartTimer = () => {
@@ -211,6 +214,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             return;
           }
           setState(next);
+          if (next && next.time > 5) rememberServer(providerIndexRef.current);
           callbacks.current.onState?.(next);
           if (!next) return;
           setLoading(false);
@@ -408,6 +412,25 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
     setProviderIndex(i);
     if (i === providerIndex) web.current?.injectJavaScript(js.load(url, true));
   };
+
+  // Buttons outside the player (the title page's bar).
+  const outside = useRef({ pickServer, toggleServerControls });
+  outside.current = { pickServer, toggleServerControls };
+  useImperativeHandle(
+    ref,
+    () => ({
+      command: send,
+      pickServer: (i: number) => outside.current.pickServer(i),
+      reload: () => outside.current.pickServer(providerIndexRef.current),
+      toggleServerControls: () => outside.current.toggleServerControls(),
+    }),
+    [send]
+  );
+  const info = useRef(props.onInfo);
+  info.current = props.onInfo;
+  useEffect(() => {
+    info.current?.({ server: providerIndex, servers: PROVIDERS.map((s) => s.name), serverControls });
+  }, [providerIndex, serverControls]);
 
   return (
     <View style={[styles.root, fullscreen && styles.fullscreen]} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>

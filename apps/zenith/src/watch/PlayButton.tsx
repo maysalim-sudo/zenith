@@ -19,6 +19,7 @@ export function PlayButton({
   episode,
   primary = true,
   style,
+  onPress,
 }: {
   mediaType: MediaType;
   tmdbId: number;
@@ -26,6 +27,8 @@ export function PlayButton({
   episode?: number;
   primary?: boolean;
   style?: object;
+  /** Instead of opening the full-screen player (the title page plays on the page). */
+  onPress?: () => void;
 }) {
   const styles = useStyles();
   const { data } = useTitlePositions(mediaType, tmdbId);
@@ -34,7 +37,7 @@ export function PlayButton({
   return (
     <View style={[styles.wrap, style]}>
       {at ? <ProgressBar value={positionShare(at.seconds, at.duration)} height={3} tone="teal" /> : null}
-      <Button label={playLabel(mediaType, ep, at)} icon="play" variant={primary ? 'primary' : 'secondary'} onPress={() => play(mediaType, tmdbId, season, episode)} />
+      <Button label={playLabel(mediaType, ep, at)} icon="play" variant={primary ? 'primary' : 'secondary'} onPress={onPress ?? (() => play(mediaType, tmdbId, season, episode))} />
     </View>
   );
 }

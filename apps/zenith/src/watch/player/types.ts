@@ -80,5 +80,9 @@ export interface PlayableMedia {
 }
 
 export interface PlayerHandle {
+  pickServer(index: number): void;
+  /** Loads the current server again. */
+  reload(): void;
+  toggleServerControls(): void;
   command(command: PlayerCommand): void;
 }

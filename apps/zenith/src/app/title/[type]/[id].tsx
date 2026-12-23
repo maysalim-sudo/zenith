@@ -9,11 +9,15 @@ import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, useWindowD
 import Animated, {
   Extrapolation,
   interpolate,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { TitlePlayer } from '@/features/title/TitlePlayer';
 import { usePosterPalette } from '@/features/title/usePosterPalette';
 import { hexAlpha } from '@/ui/kit';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,6 +75,23 @@ export default function TitleScreen() {
     transform: [{ translateY: interpolate(scrollY.get(), [fadeAt + 40, fadeAt + 90], [6, 0], Extrapolation.CLAMP) }],
   }));
 
+  // The player at the top: scrolled past it, it shrinks into the corner; Play starts it.
+  const [past, setPast] = useState(false);
+  const [startSignal, setStartSignal] = useState(0);
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const playerHeight = Math.min(620, (Math.min(width, 1320) * 9) / 16);
+  useAnimatedReaction(
+    () => scrollY.get() > playerHeight,
+    (now, before) => {
+      if (now !== before) runOnJS(setPast)(now);
+    },
+    [playerHeight]
+  );
+  const playHere = () => {
+    scroller.current?.scrollTo({ y: 0, animated: true });
+    setStartSignal((n) => n + 1);
+  };
+
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const share = () =>
     details &&
@@ -102,7 +123,7 @@ export default function TitleScreen() {
           <ErrorState message={(query.error as Error).message} onRetry={() => query.refetch()} />
         </View>
       ) : (
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + t.space.xxxl * 2 }}>
+        <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + t.space.xxxl * 2 }}>
           {/* The poster itself, blurred, tints the top of the page in its own colours. */}
           <View style={[styles.backdrop, { height: BACKDROP + insets.top }]} pointerEvents="none">
             {details?.posterPath && (
@@ -115,7 +136,12 @@ export default function TitleScreen() {
             />
           </View>
 
-          <View style={[styles.content, { paddingTop: insets.top + 64 }]}>
+          {details ? (
+            <View style={{ paddingTop: insets.top + 64, zIndex: 50 }}>
+              <TitlePlayer type={type} details={details} entry={entry} scrolledPast={past} startSignal={startSignal} scrollY={scrollY} top={insets.top + 64} />
+            </View>
+          ) : null}
+          <View style={[styles.content, { paddingTop: details ? 0 : insets.top + 64 }]}>
             {!details ? (
               <DetailsSkeleton posterWidth={posterWidth} />
             ) : (
@@ -134,13 +160,14 @@ export default function TitleScreen() {
 
                 <Actions details={details} type={type} entry={entry} />
                 {type === 'movie' ? (
-                  <PlayButton mediaType="movie" tmdbId={details.tmdbId} style={{ marginTop: t.space.md }} />
+                  <PlayButton mediaType="movie" tmdbId={details.tmdbId} style={{ marginTop: t.space.md }} onPress={playHere} />
                 ) : (
                   <PlayButton
                     mediaType="tv"
                     tmdbId={details.tmdbId}
                     {...nextToPlay((details as TvDetails).seasons ?? [], entry?.progress ?? null)}
                     style={{ marginTop: t.space.md }}
+                    onPress={playHere}
                   />
                 )}
                 <Facts details={details} type={type} />
