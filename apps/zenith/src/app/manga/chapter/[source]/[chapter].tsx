@@ -1,8 +1,9 @@
+import { ReaderScreen } from '@/desktop/read/ReaderScreen';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useDesktop } from '@/ui/desktop';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View, useWindowDimensions, type FlatListProps } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, useWindowDimensions, View, type FlatListProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChapters, usePages, useTitle } from '@/read/data';
 import { neighbours, orderChapters } from '@/read/features/reader/chapterNav';
@@ -30,15 +31,11 @@ function useTurnSideways() {
 const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
 
 /** A chapter, drawn by the app: the site's page and its ads never load. */
-/** How wide a page of the long strip gets on the desktop. */
-const STRIP_MAX = 820;
-
-export default function ChapterScreen() {
+function PhoneChapter() {
   const t = useTheme();
   useTurnSideways();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const desktop = useDesktop();
   const params = useLocalSearchParams<{ source: string; chapter: string; title: string }>();
   const source: SourceId = isSource(params.source) ? params.source : 'mangaread';
   const chapterUrl = String(params.chapter ?? '');
@@ -118,8 +115,6 @@ export default function ChapterScreen() {
           data={pages.data}
           keyExtractor={(u) => u}
           horizontal={paged}
-          // The desktop's long strip is a readable column in the middle, not the window's width.
-          contentContainerStyle={desktop && !paged ? { alignItems: 'center' } : undefined}
           pagingEnabled={paged}
           inverted={paged && pagesDirection === 'rtl'}
           showsHorizontalScrollIndicator={false}
@@ -132,7 +127,7 @@ export default function ChapterScreen() {
           onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
           renderItem={({ item, index }) => (
             <Pressable onPress={() => setBar((b) => !b)} accessibilityRole="button" accessibilityLabel="Show or hide the reading bar">
-              <PageImage uri={item} referer={referer} viaApp={!!siteOf(source).imagesViaApp} width={desktop && !paged ? Math.min(width, STRIP_MAX) : width} fixedHeight={paged ? height : undefined} index={index} />
+              <PageImage uri={item} referer={referer} viaApp={!!siteOf(source).imagesViaApp} width={width} fixedHeight={paged ? height : undefined} index={index} />
             </Pressable>
           )}
           ListFooterComponent={
@@ -212,4 +207,8 @@ export default function ChapterScreen() {
       </Sheet>
     </View>
   );
+}
+
+export default function ChapterScreen() {
+  return useDesktop() ? <ReaderScreen /> : <PhoneChapter />;
 }

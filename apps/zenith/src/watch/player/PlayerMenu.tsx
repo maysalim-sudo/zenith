@@ -77,6 +77,7 @@ export default function PlayerMenu({
   onClose,
   data,
   actions,
+  room,
 }: {
   open: boolean;
   page: MenuPage;
@@ -84,6 +85,8 @@ export default function PlayerMenu({
   onClose: () => void;
   data: MenuData;
   actions: MenuActions;
+  /** How high the picture is, when it's smaller than the window. */
+  room?: number;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -108,7 +111,7 @@ export default function PlayerMenu({
     return (
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close the menu" />
-        <Glass raised style={[styles.box, { maxHeight: Math.max(240, height - 160) }]}>
+        <Glass raised style={[styles.box, { maxHeight: Math.max(240, room ? room - 92 : height - 160) }]}>
           {body}
         </Glass>
       </View>

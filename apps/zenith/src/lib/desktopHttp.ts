@@ -27,7 +27,8 @@ function headersOf(h: HeadersInit | undefined): Record<string, string> {
 
 /**
  * The request for Rust, or null when the page should fetch it itself: its own files (same origin)
- * and anything that isn't an http(s) address.
+ * anything that isn't an http(s) address, and Tauri's own addresses (on Windows its messages go to
+ * http://ipc.localhost; sent through Rust, each would wrap itself in another without end).
  */
 export function requestFor(input: string | URL, init: RequestInit, pageOrigin: string): HttpRequest | null {
   let url: URL;
@@ -36,7 +37,7 @@ export function requestFor(input: string | URL, init: RequestInit, pageOrigin: s
   } catch {
     return null;
   }
-  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin === pageOrigin) return null;
+  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin === pageOrigin || url.hostname.endsWith('.localhost')) return null;
   const req: HttpRequest = { url: url.href, method: (init.method ?? 'GET').toUpperCase(), headers: headersOf(init.headers) };
   if (typeof init.body === 'string') req.body = init.body;
   return req;

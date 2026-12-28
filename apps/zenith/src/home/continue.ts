@@ -64,6 +64,12 @@ const day = (iso: string, add: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+/** Today where you are, YYYY-MM-DD. */
+export const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 /** Episodes airing from `today` (YYYY-MM-DD) to 6 days later, soonest first. */
 export function thisWeek(episodes: CalendarEpisode[], today: string): CalendarEpisode[] {
   const last = day(today, 6);

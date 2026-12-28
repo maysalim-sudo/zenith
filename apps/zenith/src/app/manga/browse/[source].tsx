@@ -1,17 +1,17 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { requestPass } from '@/read/features/cloudflare/passStore';
 import { ShelfSheet } from '@/read/features/library/ShelfSheet';
+import { mangaHref } from '@/desktop/discover/model';
+import { ToDiscover } from '@/desktop/discover/ToDiscover';
+import { useSiteResults } from '@/read/features/search/useMangaSearch';
 import { Cover, COVER_WIDTH } from '@/read/features/titles/Cover';
-import { getTitle, MissingGenre, safeResults, search } from '@/read/sources';
+import { MissingGenre } from '@/read/sources';
 import { DEFAULT_QUERY, type Query } from '@/read/sources/filters';
 import { SITES, siteOf } from '@/read/sources/sites';
 import type { SourceId, TitleRef } from '@/read/sources/types';
-import { withPass } from '@/read/sources/withPass';
-import { useReadingSettings } from '@/read/store/settings';
+import { useDesktop } from '@/ui/desktop';
 import { EmptyState, IconButton, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
@@ -25,43 +25,16 @@ function readQuery(raw: unknown): Query {
 }
 
 /** All of one site's results for a search or browse, loading the next page as you scroll. */
-export default function BrowseScreen() {
+function PhoneBrowse() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ source: string; query: string }>();
   const source: SourceId = isSource(params.source) ? params.source : 'mangaread';
   const query = useMemo(() => readQuery(params.query), [params.query]);
-  const { adultTitles } = useReadingSettings();
   const [picking, setPicking] = useState<TitleRef | null>(null);
 
-  const pages = useInfiniteQuery({
-    queryKey: ['read', 'browse', source, query, adultTitles],
-    initialPageParam: 1,
-    queryFn: async ({ pageParam }) => {
-      let raw: TitleRef[];
-      try {
-        raw = await withPass(source, () => search(source, query, pageParam), requestPass);
-      } catch (err) {
-        // Past the last page some sites answer "not found": that's the end, not a failure.
-        if (pageParam > 1 && err instanceof Error && / 404$/.test(err.message)) return { raw: 0, urls: [] as string[], results: [] };
-        throw err;
-      }
-      return { raw: raw.length, urls: raw.map((r) => r.url), results: await safeResults(raw, adultTitles, getTitle) };
-    },
-    // A page with nothing on it, or nothing new (some sites repeat their last page), is the end.
-    getNextPageParam: (last, all, page) => {
-      if (!last.raw) return undefined;
-      const before = new Set(all.slice(0, -1).flatMap((p) => p.urls));
-      return last.urls.some((u) => !before.has(u)) ? page + 1 : undefined;
-    },
-  });
-
-  // The same title on two pages shows once.
-  const items = useMemo(() => {
-    const seen = new Set<string>();
-    return (pages.data?.pages ?? []).flatMap((p) => p.results).filter((r) => !seen.has(r.url) && !!seen.add(r.url));
-  }, [pages.data]);
+  const { pages, items } = useSiteResults(source, query);
 
   const columns = Math.max(3, Math.floor((width - t.space.lg * 2 + t.space.md) / (COVER_WIDTH + t.space.md)));
   const cell = (width - t.space.lg * 2 - t.space.md * (columns - 1)) / columns;
@@ -107,4 +80,12 @@ export default function BrowseScreen() {
       <ShelfSheet title={picking} chapters={0} visible={!!picking} onClose={() => setPicking(null)} />
     </SafeAreaView>
   );
+}
+
+/** On the desktop that's Discover asking only this one. */
+export default function BrowseScreen() {
+  const params = useLocalSearchParams<{ source: string; query: string }>();
+  const desktop = useDesktop();
+  if (!desktop || !isSource(params.source)) return <PhoneBrowse />;
+  return <ToDiscover href={mangaHref({ ...readQuery(params.query), sites: [params.source] }, DEFAULT_QUERY.sites)} />;
 }

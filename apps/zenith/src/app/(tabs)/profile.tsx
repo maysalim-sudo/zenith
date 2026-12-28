@@ -1,4 +1,3 @@
-import { useDesktop } from '@/ui/desktop';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -15,6 +14,8 @@ import { PressableScale } from '@/components/PressableScale';
 import { HeroTime, MonthlyChart, StatTile, StatusBreakdown } from '@/components/StatsViews';
 import { ErrorState, Skeleton, SlowHint } from '@/components/States';
 import { Text } from '@/components/Text';
+import { StatsScreen } from '@/desktop/stats/StatsScreen';
+import { useDesktop } from '@/ui/desktop';
 import { useStats } from '@zenith/api/data/library';
 import { formatMinutes } from '@zenith/api/lib/format';
 import type { StatsRange, StatsType } from '@zenith/api/lib/types';
@@ -32,7 +33,7 @@ const RANGES: { value: StatsRange; label: string }[] = [
   { value: 'all', label: 'All time' },
 ];
 
-export default function ProfileScreen() {
+function PhoneProfile() {
   const t = useTheme();
   const styles = useStyles();
   const user = useSession((s) => s.user);
@@ -40,13 +41,11 @@ export default function ProfileScreen() {
   const [range, setRange] = useState<StatsRange>('year');
   const stats = useStats(range, type);
   const s = stats.data;
-  // The desktop: your time on the left, your library beside it.
-  const desktop = useDesktop();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-        <View style={[styles.frame, desktop && styles.frameWide]}>
+        <View style={styles.frame}>
           <View style={styles.topRow}>
             <Logo size={36} />
             <Text variant="display" style={{ flex: 1 }} numberOfLines={1}>
@@ -95,8 +94,7 @@ export default function ProfileScreen() {
                 <Skeleton style={{ height: 180, borderRadius: t.radius.bar }} />
               </View>
             ) : (
-              <View style={desktop && styles.columns}>
-                <View style={desktop && styles.column}>
+              <>
                 <Text variant="caption" tone="muted" style={{ marginBottom: t.space.sm }}>
                   Hours watched per month
                 </Text>
@@ -116,8 +114,6 @@ export default function ProfileScreen() {
                   {type !== 'movie' && <StatTile value={String(s.shows)} label={`Shows${s.anime ? ` · ${s.anime} anime` : ''}`} />}
                 </View>
 
-                </View>
-                <View style={desktop && styles.column}>
                 {s.titles > 0 && (
                   <>
                     <SectionHeader title="Library" count={s.titles} />
@@ -168,8 +164,7 @@ export default function ProfileScreen() {
                     </View>
                   </>
                 )}
-                </View>
-              </View>
+              </>
             )}
           </View>
         </View>
@@ -179,13 +174,15 @@ export default function ProfileScreen() {
   );
 }
 
+/** On the desktop your account is in the sidebar, so this is Stats alone. */
+export default function ProfileScreen() {
+  return useDesktop() ? <StatsScreen /> : <PhoneProfile />;
+}
+
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.c.page },
   frame: { width: '100%', maxWidth: 720, alignSelf: 'center' },
-  frameWide: { maxWidth: 1200, alignSelf: 'flex-start' },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.xxl },
-  column: { flex: 1 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
   body: { paddingHorizontal: t.space.lg },
   guest: {

@@ -1,7 +1,7 @@
 // Every row on the settings page, so search can find it by its name or by
 // words people use for it. Pure, so tests run it.
 
-export type SettingGroup = 'Look' | 'Up Next' | 'Library' | 'Browse' | 'Player' | 'Reading' | 'Account' | 'Privacy';
+export type SettingGroup = 'Look' | 'Up Next' | 'Library' | 'Browse' | 'Player' | 'Reading' | 'Account' | 'Privacy' | 'Updates';
 export type SettingId =
   | 'theme'
   | 'glass'
@@ -26,16 +26,22 @@ export type SettingId =
   | 'account'
   | 'trakt'
   | 'signOut'
-  | 'privacyPolicy';
+  | 'privacyPolicy'
+  | 'updates'
+  | 'autoUpdate';
 
-export interface SettingEntry {
-  id: SettingId;
-  group: SettingGroup;
+/** Only the desktop has these. */
+export type DesktopSettingId = 'posterSize' | 'rowHeight' | 'detailsPane' | 'twoPages';
+export type DesktopGroup = 'Look' | 'Up next' | 'Library' | 'Discover' | 'Player' | 'Reading' | 'Account' | 'Privacy' | 'Updates';
+
+export interface SettingEntry<Id = SettingId, Group = SettingGroup> {
+  id: Id;
+  group: Group;
   title: string;
   keywords: string[];
 }
 
-export const GROUPS: SettingGroup[] = ['Look', 'Up Next', 'Library', 'Browse', 'Player', 'Reading', 'Account', 'Privacy'];
+export const GROUPS: SettingGroup[] = ['Look', 'Up Next', 'Library', 'Browse', 'Player', 'Reading', 'Account', 'Privacy', 'Updates'];
 
 export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'theme', group: 'Look', title: 'Theme', keywords: ['colour', 'color', 'icon', 'zenith', 'ink', 'moss', 'sakura', 'lamplight', 'slate', 'appearance', 'look'] },
@@ -62,7 +68,40 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'trakt', group: 'Account', title: 'Trakt', keywords: ['trakt', 'sync', 'history', 'import'] },
   { id: 'signOut', group: 'Account', title: 'Sign out', keywords: ['log out', 'logout', 'leave'] },
   { id: 'privacyPolicy', group: 'Privacy', title: 'Privacy policy', keywords: ['privacy', 'policy', 'data'] },
+  { id: 'updates', group: 'Updates', title: 'Version', keywords: ['check for updates', 'newest', 'new', 'latest', 'upgrade', 'about', 'install'] },
+  { id: 'autoUpdate', group: 'Updates', title: 'Update by itself', keywords: ['automatic', 'auto update', 'download', 'version'] },
 ];
+
+export type DesktopEntry = SettingEntry<SettingId | DesktopSettingId, DesktopGroup>;
+
+export const DESKTOP_GROUPS: DesktopGroup[] = ['Look', 'Up next', 'Library', 'Discover', 'Player', 'Reading', 'Account', 'Privacy', 'Updates'];
+
+export const DESKTOP_SETTINGS: DesktopEntry[] = [
+  { id: 'posterSize', group: 'Look', title: 'Poster size', keywords: ['library', 'bigger', 'smaller', 'covers', 'grid', 'zoom'] },
+  { id: 'rowHeight', group: 'Look', title: 'Rows in lists', keywords: ['library', 'compact', 'comfortable', 'height', 'density', 'list'] },
+  { id: 'detailsPane', group: 'Look', title: 'Details pane', keywords: ['library', 'side', 'panel', 'preview'] },
+  { id: 'twoPages', group: 'Reading', title: 'Two pages side by side', keywords: ['two pages', 'double', 'spread', 'reader', 'manga'] },
+];
+
+/** The phone's big poster and gestures have nothing to do here. */
+const PHONE_ONLY: SettingId[] = ['hero', 'gestures'];
+const GROUP_NAMES: Record<SettingGroup, DesktopGroup> = { Look: 'Look', 'Up Next': 'Up next', Library: 'Library', Browse: 'Discover', Player: 'Player', Reading: 'Reading', Account: 'Account', Privacy: 'Privacy', Updates: 'Updates' };
+/** Where the desktop's own rows stand between the others. */
+const LOOK: DesktopEntry['id'][] = ['theme', 'posterColour', 'glass', 'posterSize', 'rowHeight', 'reduceMotion', 'detailsPane'];
+const READING: DesktopEntry['id'][] = ['mangaMode', 'twoPages'];
+const DESKTOP_INDEX: DesktopEntry[] = [
+  ...SETTINGS_INDEX.filter((e) => !PHONE_ONLY.includes(e.id)).map((e): DesktopEntry => ({ ...e, group: GROUP_NAMES[e.group], keywords: e.group === 'Browse' ? [...e.keywords, 'browse'] : e.keywords })),
+  ...DESKTOP_SETTINGS,
+];
+
+/** Every row of the desktop's Settings, group by group. */
+export function desktopIndex(): DesktopEntry[] {
+  const place = (e: DesktopEntry) => {
+    const at = [...LOOK, ...READING].indexOf(e.id);
+    return at < 0 ? LOOK.length + READING.length : at;
+  };
+  return DESKTOP_GROUPS.flatMap((g) => DESKTOP_INDEX.filter((e) => e.group === g).sort((a, b) => place(a) - place(b)));
+}
 
 const fold = (s: string) =>
   s
@@ -72,10 +111,11 @@ const fold = (s: string) =>
     .trim();
 
 /** Rows whose title or keywords contain every word typed (any case, any accents), in page order. */
-export function filterSettings(query: string): SettingEntry[] {
+export function filterSettings(query: string): SettingEntry[];
+export function filterSettings(query: string, index: DesktopEntry[]): DesktopEntry[];
+export function filterSettings(query: string, index: (SettingEntry | DesktopEntry)[] = SETTINGS_INDEX) {
   const words = fold(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return [...SETTINGS_INDEX];
-  return SETTINGS_INDEX.filter((e) => {
+  return index.filter((e) => {
     const hay = fold([e.title, e.group, ...e.keywords].join(' '));
     return words.every((w) => hay.includes(w));
   });

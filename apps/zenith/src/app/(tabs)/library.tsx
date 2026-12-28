@@ -1,5 +1,5 @@
+import { ShelfScreen } from '@/desktop/library/ShelfScreen';
 import { useDesktop } from '@/ui/desktop';
-import { SIDEBAR_W, useSidebar } from '@/ui/TabBar';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -42,11 +42,8 @@ export function LibraryView({ switcher }: { switcher?: React.ReactNode }) {
   const setSort = (next: (s: Sort) => Sort) => setSettings({ librarySort: next(sort) });
   const [query, setQuery] = useState('');
 
-  // The desktop's grid uses the window beside the sidebar.
-  const desktop = useDesktop();
-  const sidebar = useSidebar();
-  const contentWidth = Math.min(width - (sidebar ? SIDEBAR_W : 0), desktop ? 1600 : 960) - t.space.lg * 2;
-  const columns = Math.max(3, Math.floor((contentWidth + GAP) / ((desktop ? 150 : 120) + GAP)));
+  const contentWidth = Math.min(width, 960) - t.space.lg * 2;
+  const columns = Math.max(3, Math.floor((contentWidth + GAP) / (120 + GAP)));
   const cardWidth = Math.floor((contentWidth - GAP * (columns - 1)) / columns);
 
   const pending = usePendingRemovals();
@@ -83,9 +80,7 @@ export function LibraryView({ switcher }: { switcher?: React.ReactNode }) {
 
   const header = (
     <View style={styles.controls}>
-      <View style={desktop ? { maxWidth: 480 } : undefined}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Filter your library" />
-      </View>
+      <SearchField value={query} onChangeText={setQuery} placeholder="Filter your library" />
       <Segmented<Kind>
         value={kind}
         onChange={setKind}
@@ -107,7 +102,7 @@ export function LibraryView({ switcher }: { switcher?: React.ReactNode }) {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={[styles.frame, desktop && styles.frameWide]}>
+      <View style={styles.frame}>
         <ScreenHeader
           title="Library"
           subtitle={data ? `${data.length} titles` : undefined}
@@ -181,7 +176,6 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 960, alignSelf: 'center' },
-  frameWide: { maxWidth: 1600, alignSelf: 'flex-start' },
   controls: { gap: t.space.md, marginBottom: t.space.lg },
   chipScroll: { marginHorizontal: -t.space.lg },
   chips: { gap: t.space.sm, paddingHorizontal: t.space.lg },
@@ -190,6 +184,7 @@ const useStyles = makeStyles((t) =>
 })
 );
 
+/** The phone's list; the desktop has a page for every shelf. */
 export default function LibraryScreen() {
-  return <LibraryView />;
+  return useDesktop() ? <ShelfScreen /> : <LibraryView />;
 }

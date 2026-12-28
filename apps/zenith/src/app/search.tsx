@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { FilterColumn, FilterSheet } from '@/features/search/FilterSheet';
+import { HOME, toHref } from '@/desktop/discover/model';
+import { ToDiscover } from '@/desktop/discover/ToDiscover';
+import { FilterSheet } from '@/features/search/FilterSheet';
 import { activeCount, browseTypes, browseUrl, CATEGORIES, LANGUAGES, narrow, SEARCH_GENRES, sortResults, type SearchFilters, type SearchKind } from '@/lib/searchFilters';
 import { useSearchPrefs } from '@/store/searchPrefs';
 import { COUNTRIES } from '@/watch/lib/browse';
@@ -62,10 +64,6 @@ function useFiltered(kind: SearchKind, filters: SearchFilters, enabled: boolean)
 export function SearchView({ asTab = false }: { asTab?: boolean }) {
   const t = useTheme();
   const styles = useStyles();
-  const desktop = useDesktop();
-  const { width } = useWindowDimensions();
-  // The desktop: filters in a column, results in two or three.
-  const columns = desktop ? (width >= 1500 ? 3 : 2) : 1;
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState(false);
   const { kind, filters, recent, setKind, setFilters, resetFilters, remember, clearRecent } = useSearchPrefs();
@@ -130,7 +128,7 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
                 setFilters({ sort: 'popular', ...c.filters });
               }}
               accessibilityRole="button"
-              style={[styles.tile, desktop && { flexGrow: 0, width: 180 }]}
+              style={styles.tile}
             >
               <Text variant="bodyStrong">{c.label}</Text>
             </PressableScale>
@@ -157,9 +155,9 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
 
   return (
     <SafeAreaView style={styles.screen} edges={asTab ? ['top'] : ['top', 'bottom']}>
-      <View style={[styles.frame, desktop && styles.frameWide]}>
+      <View style={styles.frame}>
         <View style={styles.header}>
-          <View style={desktop ? { width: 560 } : { flex: 1 }}>
+          <View style={{ flex: 1 }}>
             <SearchField value={query} onChangeText={setQuery} placeholder="Search shows, movies, manga…" autoFocus={!asTab} />
           </View>
           {!asTab && (
@@ -175,7 +173,7 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
           {TABS.map(([k, label]) => (
             <Chip key={k} label={label} active={kind === k} onPress={() => setKind(k)} />
           ))}
-          {!manga && !desktop && <Chip label={activeCount(filters) ? `Filters · ${activeCount(filters)}` : 'Filters'} active={filtered} onPress={() => setSheet(true)} />}
+          {!manga && <Chip label={activeCount(filters) ? `Filters · ${activeCount(filters)}` : 'Filters'} active={filtered} onPress={() => setSheet(true)} />}
         </ScrollView>
         {chips.length && !manga ? (
           <View style={[styles.wrap, styles.applied]}>
@@ -186,7 +184,6 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
         ) : null}
 
         <View style={{ flex: 1, flexDirection: 'row' }}>
-        {desktop && !manga ? <FilterColumn filters={filters} onChange={setFilters} onReset={resetFilters} /> : null}
         <View style={{ flex: 1 }}>
         {!manga && active.isError ? (
           <ErrorState message={(active.error as Error).message} onRetry={() => active.refetch()} />
@@ -194,9 +191,6 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
           <Loading />
         ) : (
           <FlatList
-            key={columns}
-            numColumns={columns}
-            columnWrapperStyle={columns > 1 ? { gap: t.space.lg } : undefined}
             data={results}
             keyExtractor={(r) => itemKey(r.mediaType, r.tmdbId)}
             keyboardDismissMode="on-drag"
@@ -213,14 +207,12 @@ export function SearchView({ asTab = false }: { asTab?: boolean }) {
               ) : undefined
             }
             renderItem={({ item }) => (
-              <View style={columns > 1 ? { flex: 1, maxWidth: `${100 / columns}%` } : undefined}>
               <ResultRow
                 item={item}
                 reason={showingPicks && 'reason' in item ? item.reason.name : undefined}
                 owned={owned.has(itemKey(item.mediaType, item.tmdbId))}
                 onOpen={() => searching && remember(debounced)}
               />
-              </View>
             )}
           />
         )}
@@ -318,7 +310,6 @@ const useStyles = makeStyles((t) =>
   frame: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
   chips: { gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
-  frameWide: { maxWidth: 1600, alignSelf: 'flex-start' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   applied: { paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
   tile: { flexGrow: 1, minWidth: 140, paddingVertical: t.space.lg, paddingHorizontal: t.space.md, borderRadius: t.radius.card, backgroundColor: t.c.surface2 },
@@ -342,6 +333,8 @@ const useStyles = makeStyles((t) =>
 })
 );
 
+/** On the desktop that's Discover. */
 export default function SearchScreen() {
-  return <SearchView />;
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  return useDesktop() ? <ToDiscover href={toHref(q ? { ...HOME, kind: 'all', words: q } : HOME)} /> : <SearchView />;
 }

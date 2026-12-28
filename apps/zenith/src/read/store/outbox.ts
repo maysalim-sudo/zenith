@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { removeMangaProgress, removeMangaTitle, saveMangaProgress, saveMangaTitle } from '@zenith/api/data/manga';
+import { reloads } from '@/lib/reloads';
 import { ApiError } from '@zenith/api/lib/api';
 import { queue, type Change } from './syncModel';
 
@@ -12,19 +13,41 @@ let outbox: Change[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let chain = Promise.resolve();
 
+/** In the desktop app only the first window sends; the others leave theirs here for it. */
+let sends = true;
+export const setSends = (on: boolean) => void (sends = on);
+
+const saved = reloads(
+  async () => ({ of: user, value: user && (await AsyncStorage.getItem(keyOf(user))) }),
+  ({ of, value }) => {
+    if (of !== user) return;
+    const list = value ? JSON.parse(value) : [];
+    if (Array.isArray(list)) outbox = list;
+    if (outbox.length) sendSoon();
+  }
+);
+/** Reads it again: another window of the desktop app added to it, or sent some. */
+export const reloadOutbox = saved.reload;
+
+function sendSoon() {
+  clearTimeout(timer);
+  if (sends) timer = setTimeout(() => void flush(), WAIT_MS);
+}
+
 const keyOf = (u: string) => `zenith-read:outbox:${u}`;
 const persist = (u: string, list: Change[]) => AsyncStorage.setItem(keyOf(u), JSON.stringify(list)).catch(() => {});
 
 /** Switches to this person's outbox (null: a guest, nothing to send). */
 export async function openOutbox(u: string | null) {
   user = u;
+  saved.changed();
   outbox = [];
   clearTimeout(timer);
   if (!u) return;
-  const saved = await AsyncStorage.getItem(keyOf(u)).catch(() => null);
-  if (user !== u || !saved) return;
+  const value = await AsyncStorage.getItem(keyOf(u)).catch(() => null);
+  if (user !== u || !value) return;
   try {
-    const list = JSON.parse(saved);
+    const list = JSON.parse(value);
     if (Array.isArray(list)) outbox = list;
   } catch {}
 }
@@ -34,9 +57,9 @@ export const pending = () => outbox;
 export function track(changes: Change[]) {
   if (!user || !changes.length) return;
   outbox = queue(outbox, changes);
+  saved.changed();
   persist(user, outbox);
-  clearTimeout(timer);
-  timer = setTimeout(() => void flush(), WAIT_MS);
+  sendSoon();
 }
 
 function sendOne(c: Change) {
@@ -62,6 +85,7 @@ async function send() {
     }
     if (user !== me) return;
     outbox = outbox.filter((x) => x !== c); // a newer change for the same title stays queued
+    saved.changed();
     persist(me, outbox);
   }
 }
@@ -69,6 +93,7 @@ async function send() {
 /** Sends what's waiting, in order. Resolves when done or when it can't reach the account. */
 export function flush() {
   clearTimeout(timer);
+  if (!sends) return chain;
   chain = chain.then(send).catch(() => {});
   return chain;
 }

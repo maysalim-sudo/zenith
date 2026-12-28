@@ -2,14 +2,25 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { windowLabel } from '@/desktop/windows/label';
+import { PipScreen } from '@/desktop/watching/PipScreen';
+import { WatchScreen } from '@/desktop/watching/WatchScreen';
+import { useDesktop } from '@/ui/desktop';
 import { WatchSession } from '@/watch/WatchSession';
 import { chrome } from '@/watch/player/chrome';
 
 /**
- * Plays an episode or movie fullscreen, in landscape.
+ * Plays an episode or movie: fullscreen, in landscape on the phone; on the desktop with its
+ * episodes beside it (src/desktop/watching).
  * zenithstreaming://play/tv/1396?season=2&episode=5 lands here.
  */
-export default function PlayScreen() {
+export default function PlayRoute() {
+  const desktop = useDesktop();
+  if (windowLabel === 'player') return <PipScreen />;
+  return desktop ? <WatchScreen /> : <PlayScreen />;
+}
+
+function PlayScreen() {
   const p = useLocalSearchParams<{ type: string; id: string; season?: string; episode?: string; autoplay?: string }>();
   const type = p.type === 'movie' ? 'movie' : 'tv';
 

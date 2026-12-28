@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import { crashDetails } from '@/lib/boot';
+import { WindowStrip } from '@/desktop/shell/WindowStrip';
 import { makeStyles } from '@/ui/theme';
 import { Button } from './Button';
 import { Logo } from './Logo';
@@ -33,6 +34,7 @@ export function CrashScreen({ error, retry }: { error: Error; retry: () => Promi
   };
   return (
     <View style={styles.screen}>
+      <WindowStrip />
       <Logo size={72} />
       <Text variant="heading" style={styles.center}>
         Something broke

@@ -1,0 +1,7 @@
+// Android builds on Windows (RELEASE.md): the CMake that Android picks by itself brings a ninja that
+// can't make the long paths of React Native's C++ files; this one can.
+allprojects {
+    plugins.withId('com.android.application') {
+        android.externalNativeBuild.cmake.version = '3.31.6'
+    }
+}

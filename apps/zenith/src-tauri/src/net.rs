@@ -60,18 +60,27 @@ fn header_map(headers: &HeaderMap) -> HashMap<String, String> {
     out
 }
 
+/// How long one may take. The page gives up sooner where it should; sending something may take
+/// long (the first Trakt sync has two minutes there).
+fn time_limit(method: &Method) -> Duration {
+    Duration::from_secs(if *method == Method::GET || *method == Method::HEAD { 30 } else { 130 })
+}
+
 pub async fn request(net: &Net, req: HttpRequest) -> Result<HttpResponse, String> {
     let url = url::Url::parse(&req.url).map_err(|e| e.to_string())?;
     if url.scheme() != "http" && url.scheme() != "https" {
         return Err(format!("not a web address: {}", req.url));
     }
     let method = Method::from_bytes(req.method.as_deref().unwrap_or("GET").as_bytes()).map_err(|e| e.to_string())?;
-    let mut builder = net.client.request(method, url);
+    let mut builder = net.client.request(method.clone(), url).timeout(time_limit(&method));
     for (k, v) in &req.headers {
         builder = builder.header(k, v);
     }
     if let Some(body) = req.body {
         builder = builder.body(body);
+    } else if matches!(method, Method::POST | Method::PUT | Method::PATCH) {
+        // As a browser does: servers refuse one that doesn't say it's empty (411).
+        builder = builder.header(reqwest::header::CONTENT_LENGTH, 0);
     }
     let res = builder.send().await.map_err(|e| e.to_string())?;
     let status = res.status().as_u16();
@@ -85,7 +94,41 @@ pub async fn request(net: &Net, req: HttpRequest) -> Result<HttpResponse, String
 
 #[cfg(test)]
 mod tests {
-    use super::is_text;
+    use super::{is_text, request, time_limit, HttpRequest, Net};
+    use reqwest::Method;
+    use std::{collections::HashMap, io::{Read, Write}, net::TcpListener, thread};
+
+    /// What goes out for this method and body, as the server gets it, in lower case.
+    fn sent(method: &str, body: Option<&str>) -> String {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/x", server.local_addr().unwrap());
+        let seen = thread::spawn(move || {
+            let (mut c, _) = server.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let n = c.read(&mut buf).unwrap();
+            c.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n").unwrap();
+            String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase()
+        });
+        let req = HttpRequest { url, method: Some(method.into()), headers: HashMap::new(), body: body.map(Into::into) };
+        tauri::async_runtime::block_on(request(&Net::new(), req)).unwrap();
+        seen.join().unwrap()
+    }
+
+    #[test]
+    fn a_long_sync_has_its_two_minutes() {
+        assert!(time_limit(&Method::POST).as_secs() > 120);
+        assert_eq!(time_limit(&Method::GET).as_secs(), 30);
+    }
+
+    #[test]
+    fn a_post_without_a_body_says_it_is_empty() {
+        // Without it the server answers 411.
+        for m in ["POST", "PUT", "PATCH"] {
+            assert!(sent(m, None).contains("content-length: 0\r\n"), "{m}");
+        }
+        assert!(sent("POST", Some("{}")).contains("content-length: 2\r\n"));
+        assert!(!sent("GET", None).contains("content-length"));
+    }
 
     #[test]
     fn pages_and_api_answers_are_text_pictures_are_not() {

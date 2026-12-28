@@ -1,9 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What Zenith's own page may call.",
+  "description": "What Zenith's own pages may call.",
   "windows": [
-    "main"
+    "main",
+    "title-*",
+    "player"
   ],
   "permissions": [
     "core:default",
@@ -12,7 +14,20 @@
     "allow-player-token",
     "allow-vlc-available",
     "allow-open-in-vlc",
+    "allow-open-link",
+    "allow-open-window",
+    "allow-open-player",
+    "allow-close-player",
+    "allow-update-check",
+    "allow-update-load",
+    "allow-update-install",
     "core:window:allow-set-fullscreen",
-    "core:window:allow-is-fullscreen"
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-focus",
+    "core:window:allow-unminimize"
   ]
 }

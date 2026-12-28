@@ -9,13 +9,36 @@ export function usePlayerKeys(on: boolean, handle: (action: KeyAction) => void) 
     if (!on) return;
     const listener = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const action = keyAction({ key: e.key, target: e.target as HTMLElement | null });
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      // Space on a button that was reached with Tab presses the button.
+      if (e.key === ' ' && el?.closest('[role=button],[role=tab],[role=checkbox],[role=switch],button,a') && el.matches(':focus-visible')) return;
+      const action = keyAction({ key: e.key, code: e.code, target: el });
+      // Held down, only skipping and volume go on.
+      if (action && e.repeat && !['back', 'forward', 'volUp', 'volDown'].includes(action)) return e.preventDefault();
       if (!action) return;
       e.preventDefault();
       latest.current(action);
     };
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
+  }, [on]);
+}
+
+/**
+ * Desktop: while the video is covered by Zenith's own controls, the keys are Zenith's. A server's
+ * page that took them (it was clicked, or takes them as it loads) gives them back.
+ */
+export function useOwnKeys(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const take = () => {
+      if (document.activeElement?.tagName === 'IFRAME') (document.activeElement as HTMLElement).blur();
+    };
+    take();
+    // The window hears "blur" when a frame in it takes the keys; it's the active element just after.
+    const later = () => setTimeout(take, 0);
+    window.addEventListener('blur', later);
+    return () => window.removeEventListener('blur', later);
   }, [on]);
 }
 

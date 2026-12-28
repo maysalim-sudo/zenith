@@ -25,6 +25,8 @@
   // The last clean on/off the app asked for: a new player frame gets it too.
   var lastClean = null;
   var frame = document.getElementById('player');
+  // After a load, until the new page says hello: the page before still runs, and still reports.
+  var leaving = false;
   var toApp = function (c, p) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ c: c, p: p }));
   };
@@ -49,6 +51,8 @@
     var m = event.data;
     if (!m || m.zp !== TOKEN || !event.source || event.source === window) return;
     var source = event.source;
+    if (m.t === 'hello' && source === frame.contentWindow) leaving = false;
+    if (leaving) return;
     switch (m.t) {
       case 'state': {
         var clean = exports.checkState(m.p);
@@ -108,6 +112,7 @@
     playerFrame = null;
     lastClean = null;
     toApp('state', null);
+    leaving = true;
     frame.src = url;
   };
   frame.addEventListener('load', function () {

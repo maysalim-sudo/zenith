@@ -10,13 +10,27 @@ import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { useSignIn, useSignUp } from '@zenith/api/data/account';
 import { useGuest } from '@zenith/api/store/guest';
+import { Dialog } from '@/desktop/parts/Dialog';
+import { useDesktop } from '@/ui/desktop';
 import { font, makeStyles, useTheme } from '@/ui/theme';
 
 type Mode = 'signin' | 'signup';
 
-export default function AuthScreen() {
+/** On the desktop a dialog over the page. */
+export default function AuthRoute() {
+  const desktop = useDesktop();
+  if (!desktop) return <AuthScreen />;
+  return (
+    <Dialog label="Sign in" width={460} first="input" onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+      <AuthScreen />
+    </Dialog>
+  );
+}
+
+function AuthScreen() {
   const t = useTheme();
   const styles = useStyles();
+  const desktop = useDesktop();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('signin');
   const [username, setUsername] = useState('');
@@ -54,7 +68,7 @@ export default function AuthScreen() {
         <Text variant="display">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</Text>
         <Text tone="muted" style={{ marginTop: t.space.sm }}>
           {guestCount > 0
-            ? `The ${guestCount} title${guestCount === 1 ? '' : 's'} on this device will move into your account.`
+            ? `The ${guestCount} title${guestCount === 1 ? '' : 's'} on this ${desktop ? 'computer' : 'device'} will move into your account.`
             : 'One Zenith account works in Zenith Tracker and Zenith Streaming, whichever you start with.'}
         </Text>
 

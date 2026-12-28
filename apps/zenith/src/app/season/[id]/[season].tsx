@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useDesktop } from '@/ui/desktop';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,7 +19,13 @@ import { toast } from '@/store/toast';
 import { makeStyles, useTheme } from '@/ui/theme';
 
 /** One season: every episode with a watched toggle, and "mark all" in the header. */
-export default function SeasonScreen() {
+export default function SeasonRoute() {
+  const p = useLocalSearchParams<{ id: string; season: string }>();
+  // On the desktop the seasons are in the title's page.
+  return useDesktop() ? <Redirect href={{ pathname: '/title/[type]/[id]', params: { type: 'tv', id: p.id, season: p.season } }} /> : <SeasonScreen />;
+}
+
+function SeasonScreen() {
   const t = useTheme();
   const styles = useStyles();
   const p = useLocalSearchParams<{ id: string; season: string }>();
@@ -29,7 +35,6 @@ export default function SeasonScreen() {
   const season = useSeason(tvId, n);
   const { data: entry } = useEntry('tv', tvId);
   const { add, progress } = useLibraryActions();
-  const desktop = useDesktop();
   const [busy, setBusy] = useState<string | null>(null);
 
   const episodes = season.data?.episodes ?? [];
@@ -65,7 +70,7 @@ export default function SeasonScreen() {
     const isWatched = !!entry?.progress && !specials && !isAfter(at, entry.progress);
     const key = String(ep.episodeNumber);
     return (
-      <View style={[styles.row, desktop && { flex: 1, maxWidth: '50%' }]}>
+      <View style={styles.row}>
         <Pressable
           style={{ flex: 1, gap: 4 }}
           onPress={() =>
@@ -110,10 +115,10 @@ export default function SeasonScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={[styles.frame, desktop && styles.frameWide]}>
+      <View style={styles.frame}>
         <View style={styles.header}>
           <IconButton icon="arrow-back" tone="plain" accessibilityLabel="Back" onPress={() => router.back()} />
-          <Text variant="heading" numberOfLines={1} style={[styles.headerTitle, desktop && { textAlign: 'left' }]}>
+          <Text variant="heading" numberOfLines={1} style={styles.headerTitle}>
             {season.data?.name ?? `Season ${n}`}
           </Text>
           {anyAired ? (
@@ -150,9 +155,6 @@ export default function SeasonScreen() {
           <Loading />
         ) : (
           <FlatList
-            key={desktop ? 'two' : 'one'}
-            numColumns={desktop ? 2 : 1}
-            columnWrapperStyle={desktop ? { gap: t.space.xxl } : undefined}
             data={episodes}
             keyExtractor={(e) => String(e.episodeNumber)}
             renderItem={renderEpisode}
@@ -169,7 +171,6 @@ const useStyles = makeStyles((t) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  frameWide: { maxWidth: 1320, paddingHorizontal: t.space.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, paddingHorizontal: t.space.sm, paddingVertical: t.space.sm },
   headerTitle: { flex: 1, textAlign: 'center', ...t.text.cardTitle },
   markAll: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

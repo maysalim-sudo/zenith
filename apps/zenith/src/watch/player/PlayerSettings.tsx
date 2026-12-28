@@ -15,7 +15,7 @@ import { SUBTITLE_LANGUAGES } from '@/watch/lib/labels';
 import { SUBTITLE_COLOURS, SUBTITLE_SIZES } from '@/watch/store/settingsModel';
 import { boostLabel } from './controls';
 import { WIDE } from './PlayerMenu';
-import { setPlayerSettings, usePlayerSettings } from './playerSettings';
+import { setPlayerSettings, usePlayerSettings } from './playerSettingsStore';
 
 // "All settings": the player's settings in one glass window (a full sheet on a narrow screen),
 // tabs down the side. What changes here is kept, and the open player follows it.

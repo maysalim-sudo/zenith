@@ -127,9 +127,10 @@ export function PlayerSurface({ webRef, initialUrl, autoplay, onMessage }: Playe
 
   useEffect(() => {
     let open = true;
+    let mine: HTMLElement | null = null;
     void install().then(() => {
       if (!open || !frame) return;
-      box = here.current as HTMLElement | null;
+      mine = box = here.current as HTMLElement | null;
       box?.appendChild(frame);
       // Messages from the wrapper look as they do on the phone (checkAppMessage checks the origin).
       deliver = (data) => handler.current({ nativeEvent: { data, url: WRAPPER_BASE_URL } } as WebViewMessageEvent);
@@ -137,6 +138,8 @@ export function PlayerSurface({ webRef, initialUrl, autoplay, onMessage }: Playe
     });
     return () => {
       open = false;
+      // Another player has the frame already: it's no longer this one's to empty.
+      if (box !== mine) return;
       deliver = null;
       run(js.load('about:blank', false));
       box = null;

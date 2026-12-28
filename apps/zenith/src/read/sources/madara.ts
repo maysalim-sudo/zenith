@@ -78,9 +78,27 @@ export function parseGenres(html: string): { slug: string; name: string }[] {
   return [...out].map(([slug, name]) => ({ slug, name }));
 }
 
+/** "OnGoing" → "Ongoing"; the sites' words for not known ("Updating", "N/A") → nothing. */
+export function said(value: string | undefined): string | undefined {
+  const v = clean(value ?? '');
+  if (!v || /^(updating|n\/a|unknown|-)$/i.test(v)) return undefined;
+  return /^on-?going$/i.test(v) ? 'Ongoing' : v;
+}
+
+/** What a title's page says about it: heading → words. */
+function factsIn(root: HTMLElement): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const item of root.querySelectorAll('.post-content_item')) {
+    const heading = clean(item.querySelector('.summary-heading')?.text ?? '').toLowerCase().replace(/\(s\)$/, '');
+    if (heading && !out.has(heading)) out.set(heading, clean(item.querySelector('.summary-content')?.text ?? ''));
+  }
+  return out;
+}
+
 export function parseTitle(html: string, url: string, source: SourceId): TitleDetails {
   const root = parse(html);
   const base = new URL(url).origin;
+  const facts = factsIn(root);
   return {
     source,
     url,
@@ -88,6 +106,9 @@ export function parseTitle(html: string, url: string, source: SourceId): TitleDe
     cover: imageOf(root.querySelector('.summary_image img'), base),
     genres: genresIn(root, '.genres-content a'),
     description: clean(root.querySelector('.summary__content, .description-summary')?.text ?? ''),
+    author: said(root.querySelector('.author-content')?.text),
+    status: said(facts.get('status')),
+    type: said(facts.get('type')),
   };
 }
 

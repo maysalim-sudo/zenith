@@ -6,3 +6,5 @@ expo-env.d.ts
 # @end expo-cli
 # Desktop (Tauri) web export
 /dist-web
+# Built files on their way to a release (scripts/release.mjs)
+/release

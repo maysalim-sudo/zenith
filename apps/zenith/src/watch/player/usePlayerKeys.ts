@@ -8,3 +8,6 @@ export function toggleWindowFullscreen() {}
 
 /** Phone: no mouse. */
 export function useMouseWake(_on: boolean, _wake: () => void, _hideCursor: boolean) {}
+
+/** Phone: no keys. */
+export function useOwnKeys(_on: boolean) {}

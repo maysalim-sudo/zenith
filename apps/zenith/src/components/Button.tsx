@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useDesktop } from '@/ui/desktop';
 import { makeStyles, useTheme, type Theme } from '@/ui/theme';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -32,7 +31,6 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
   const palette = paletteFor(t);
   const styles = useStyles();
   const { bg, fg } = palette[variant];
-  const desktop = useDesktop();
   return (
     <PressableScale
       onPress={onPress}
@@ -40,7 +38,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
-      style={[styles.base, size === 'sm' && styles.sm, desktop && size === 'md' && styles.desktop, { backgroundColor: bg }, style]}
+      style={[styles.base, size === 'sm' && styles.sm, { backgroundColor: bg }, style]}
     >
       {/* Keep the label in the layout while loading so the button never changes width. */}
       <View style={[styles.row, loading && styles.hidden]}>
@@ -63,7 +61,6 @@ const useStyles = makeStyles((t) =>
     alignItems: 'center',
     justifyContent: 'center',
   },
-  desktop: { alignSelf: 'center', minHeight: 40, minWidth: 160, paddingHorizontal: t.space.xl },
   sm: { minHeight: 36, paddingHorizontal: t.space.md, borderRadius: t.radius.art },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
   hidden: { opacity: 0 },

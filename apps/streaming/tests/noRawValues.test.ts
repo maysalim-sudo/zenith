@@ -30,7 +30,7 @@ test('no raw colours, sizes or durations outside the theme', () => {
   const hits: string[] = [];
   for (const dir of SCAN) {
     for (const file of files(join(root, dir))) {
-      const rel = relative(root, file);
+      const rel = relative(root, file).replaceAll('\\', '/');
       if (SKIP.includes(rel)) continue;
       readFileSync(file, 'utf8')
         .split('\n')

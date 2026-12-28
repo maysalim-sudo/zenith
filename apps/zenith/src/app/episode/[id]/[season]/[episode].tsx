@@ -1,6 +1,6 @@
-import { DesktopDialog } from '@/components/DesktopDialog';
+import { useDesktop } from '@/ui/desktop';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
@@ -16,11 +16,9 @@ import { font, makeStyles, useTheme } from '@/ui/theme';
 
 /** Episode details as a sheet: still, synopsis, air date, and a watched toggle. */
 export default function EpisodeSheetRoute() {
-  return (
-    <DesktopDialog>
-      <EpisodeSheet />
-    </DesktopDialog>
-  );
+  const p = useLocalSearchParams<{ id: string; season: string; episode: string }>();
+  // On the desktop the episodes are in the title's page.
+  return useDesktop() ? <Redirect href={{ pathname: '/title/[type]/[id]', params: { type: 'tv', ...p } }} /> : <EpisodeSheet />;
 }
 
 function EpisodeSheet() {

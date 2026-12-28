@@ -14,6 +14,8 @@ export interface Settings {
   posterColour: boolean;
   reduceMotion: ReduceMotion;
   librarySort: LibrarySort;
+  /** A new version downloads without being asked for (src/update). */
+  autoUpdate: boolean;
 }
 
 const THEMES: ThemeName[] = ['zenith', 'ink', 'moss', 'sakura', 'lamplight', 'slate'];
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   posterColour: true,
   reduceMotion: 'system',
   librarySort: 'recent',
+  autoUpdate: true,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -46,6 +49,7 @@ export function mergeSettings(saved: unknown): Settings {
     posterColour: typeof raw.posterColour === 'boolean' ? raw.posterColour : d.posterColour,
     reduceMotion: oneOf(raw.reduceMotion, ['system', 'on', 'off'] as const, d.reduceMotion),
     librarySort: oneOf(raw.librarySort, ['recent', 'title', 'added'] as const, d.librarySort),
+    autoUpdate: typeof raw.autoUpdate === 'boolean' ? raw.autoUpdate : d.autoUpdate,
   };
 }
 

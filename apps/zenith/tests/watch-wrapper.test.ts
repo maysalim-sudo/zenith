@@ -15,7 +15,7 @@ function page() {
     ReactNativeWebView: { postMessage: (s: string) => toApp.push(JSON.parse(s)) },
     addEventListener: (type: string, fn: (e: unknown) => void) => type === 'message' && (onMessage = fn),
   };
-  const document = { getElementById: () => ({ addEventListener() {}, src: '' }) };
+  const document = { getElementById: () => ({ addEventListener() {}, src: '', contentWindow: child }) };
   vm.runInNewContext(script, { window, document, Date, JSON, Number, String, Array, Object, Math, URL });
   const send = (source: unknown, m: Record<string, unknown>) => onMessage({ data: { zp: 'T', ...m }, source });
   return { window: window as Record<string, (x?: unknown) => void>, toApp, send, frame, child };
@@ -52,4 +52,23 @@ test('autoplay is told to stop in every frame once the video plays', () => {
   p.window.__zpAutoplay();
   p.send(p.frame('a'), { t: 'state', p: playing(true) });
   assert.ok(p.child.got.some((m) => m.t === 'autoplay-stop'));
+});
+
+test('the page before plays on for a moment after a load: its reports no longer count', () => {
+  const p = page();
+  const heard = () => p.toApp.filter((m) => m.c === 'state' && m.p).length;
+  const old = p.frame('old');
+  p.send(old, { t: 'state', p: playing(true) });
+  assert.equal(heard(), 1);
+  p.window.__zpAutoplay();
+  p.window.__zpLoad('https://server.example/2');
+  p.send(old, { t: 'state', p: playing(true) });
+  p.send(old, { t: 'problem' });
+  assert.equal(heard(), 1);
+  assert.equal(p.toApp.filter((m) => m.c === 'problem').length, 0);
+  // The new page says hello, and is still told to start by itself.
+  p.send(p.child, { t: 'hello' });
+  assert.ok(p.child.got.slice(-1)[0].t === 'autoplay');
+  p.send(p.frame('new'), { t: 'state', p: playing(true) });
+  assert.equal(heard(), 2);
 });

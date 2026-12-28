@@ -3,7 +3,7 @@ import { fetchManga, uploadLocalManga } from '@zenith/api/data/manga';
 import { useSession } from '@zenith/api/store/session';
 import { toast } from '@/store/toast';
 import { libraryStore } from './library';
-import { flush, openOutbox, pending } from './outbox';
+import { flush, openOutbox, pending, setSends } from './outbox';
 import { progressStore } from './progress';
 import { fromAccount, rebase, withGuest, type MangaCopy } from './syncModel';
 
@@ -13,12 +13,14 @@ import { fromAccount, rebase, withGuest, type MangaCopy } from './syncModel';
 let scope: string | null = null;
 let chain = Promise.resolve();
 let toldMoveFailed = false;
+let talks = true;
 
 /**
  * Sends what's waiting, then takes the account's copy with anything still unsent on top. Guest
  * manga not moved into the account yet is moved first, and shown alongside until it is.
  */
 export function syncManga() {
+  if (!talks) return chain;
   chain = chain.then(async () => {
     const me = scope;
     if (!me || me === 'guest') return;
@@ -61,14 +63,17 @@ async function enter(next: string) {
   await Promise.all([libraryStore.setScope(next), progressStore.setScope(next), openOutbox(next === 'guest' ? null : next)]);
   // Signed out: the account's copy is on the server, so it leaves the phone (unsent changes stay
   // in that account's outbox for the next sign-in).
-  if (prev && prev !== 'guest' && next === 'guest') await Promise.all([libraryStore.forget(prev), progressStore.forget(prev)]);
+  if (talks && prev && prev !== 'guest' && next === 'guest') await Promise.all([libraryStore.forget(prev), progressStore.forget(prev)]);
   if (next !== 'guest' && scope === next) await syncManga();
 }
 
 let started = false;
-export function startMangaSync() {
+/** `sends`: this window talks to the account (in the desktop app only the first one does). */
+export function startMangaSync(sends = true) {
   if (started) return;
   started = true;
+  talks = sends;
+  setSends(sends);
   const apply = () => {
     const s = useSession.getState();
     if (!s.hydrated) return;

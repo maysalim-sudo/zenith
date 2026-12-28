@@ -48,7 +48,7 @@ export function sleepDue(s: Sleep, now: number, ended: boolean): boolean {
   return now - s.startedAt >= Number(s.mode) * 60000;
 }
 
-export type KeyAction = 'toggle' | 'back' | 'forward' | 'volUp' | 'volDown' | 'fullscreen' | 'mute' | 'subtitle' | 'next' | 'close';
+export type KeyAction = 'toggle' | 'back' | 'forward' | 'volUp' | 'volDown' | 'fullscreen' | 'mute' | 'subtitle' | 'next' | 'close' | 'intro' | 'lights' | 'pip' | 'theater' | 'watched';
 const KEYS: Record<string, KeyAction> = {
   ' ': 'toggle',
   ArrowLeft: 'back',
@@ -59,14 +59,24 @@ const KEYS: Record<string, KeyAction> = {
   m: 'mute',
   c: 'subtitle',
   n: 'next',
+  s: 'intro',
+  l: 'lights',
+  p: 'pip',
+  t: 'theater',
+  w: 'watched',
   Escape: 'close',
 };
 
-/** What a key does in the player; nothing while typing in a field. */
-export function keyAction(e: { key: string; target: { tagName?: string; isContentEditable?: boolean } | null }): KeyAction | null {
+/**
+ * What a key does in the player; nothing while typing in a field. A keyboard that prints other
+ * letters (Arabic) goes by the key's place (`code`).
+ */
+export function keyAction(e: { key: string; code?: string; target: { tagName?: string; isContentEditable?: boolean } | null }): KeyAction | null {
   const tag = e.target?.tagName?.toUpperCase();
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return null;
-  return KEYS[e.key] ?? KEYS[e.key.toLowerCase()] ?? null;
+  const known = KEYS[e.key] ?? KEYS[e.key.toLowerCase()];
+  if (known || e.key.charCodeAt(0) < 128) return known ?? null;
+  return KEYS[/^Key([A-Z])$/.exec(e.code ?? '')?.[1].toLowerCase() ?? ''] ?? null;
 }
 
 /** C: the next subtitle track, and off after the last. */
@@ -103,4 +113,39 @@ export function menuRows(o: { state: PlayerState | null; s: Settings['player']; 
   rows.push({ key: 'sleep', value: SLEEP_LABEL[o.sleep] });
   rows.push({ key: 'server', value: o.server });
   return rows;
+}
+
+interface Pressable {
+  tagName: string;
+  id?: string;
+  className?: unknown;
+  click?: unknown;
+  getAttribute?: (name: string) => string | null;
+  closest?: (selector: string) => Pressable | null;
+}
+
+/**
+ * What to press to start a video that doesn't start by itself: `els` are in the middle of the
+ * frame, the top one first. `embed`: the server's own page, where that's its play button. Some
+ * servers keep their player in a frame inside it; ads are in such frames too, so there it has to be
+ * a button that's only for play. Links to elsewhere and what nobody can see (`seen`) are ads laid
+ * over the button: never pressed.
+ */
+export function toPress(els: Pressable[], embed: boolean, seen: (el: Pressable) => boolean): Pressable | null {
+  const up = (el: Pressable, what: string) => (el.closest ? el.closest(what) : null);
+  const read = (el: Pressable, name: string) => (el.getAttribute && el.getAttribute(name)) || '';
+  for (const el of els) {
+    const link = up(el, 'a[href]');
+    if ((link && !/^(#|javascript:)/i.test(read(link, 'href'))) || !seen(el)) continue;
+    if (el.tagName === 'IFRAME') return null;
+    const button = up(el, 'button,[role="button"]');
+    if (embed) {
+      if (typeof el.click === 'function') return el;
+      if (button) return button;
+    } else if (button) {
+      const name = `${button.id || ''} ${button.className || ''}`;
+      if (/^play( video)?$/i.test(read(button, 'aria-label')) || /(^|[^a-z])(big-?)?play(er)?(-?(button|btn|icon))?($|[^a-z])/i.test(name)) return button;
+    }
+  }
+  return null;
 }

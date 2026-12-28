@@ -62,13 +62,14 @@ export function useSearch(query: string, type: 'multi' | 'tv' | 'movie', adult =
   });
 }
 
+export const tvQuery = (id: number) => ({
+  queryKey: ['tv', id],
+  staleTime: LONG,
+  queryFn: ({ signal }: { signal?: AbortSignal }) => api<TvDetails>(`/catalog/tv/${id}`, { auth: false, signal }),
+});
+
 export function useTv(id: number) {
-  return useQuery({
-    queryKey: ['tv', id],
-    staleTime: LONG,
-    enabled: id > 0,
-    queryFn: ({ signal }) => api<TvDetails>(`/catalog/tv/${id}`, { auth: false, signal }),
-  });
+  return useQuery({ ...tvQuery(id), enabled: id > 0 });
 }
 
 export function useSeason(id: number, season: number, enabled = true) {
@@ -80,11 +81,12 @@ export function useSeason(id: number, season: number, enabled = true) {
   });
 }
 
+export const movieQuery = (id: number) => ({
+  queryKey: ['movie', id],
+  staleTime: LONG,
+  queryFn: ({ signal }: { signal?: AbortSignal }) => api<MovieDetails>(`/catalog/movie/${id}`, { auth: false, signal }),
+});
+
 export function useMovie(id: number) {
-  return useQuery({
-    queryKey: ['movie', id],
-    staleTime: LONG,
-    enabled: id > 0,
-    queryFn: ({ signal }) => api<MovieDetails>(`/catalog/movie/${id}`, { auth: false, signal }),
-  });
+  return useQuery({ ...movieQuery(id), enabled: id > 0 });
 }

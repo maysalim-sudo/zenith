@@ -431,6 +431,10 @@
     autoplayRunning = true;
     tryAutoplay();
   }
+  function seen(el) {
+    for (var x = el; x && x.nodeType === 1; x = x.parentElement) if (Number(getComputedStyle(x).opacity) < 0.1) return false;
+    return true;
+  }
   function tryAutoplay() {
     if (Date.now() > autoplayUntil || (video && !video.paused)) {
       autoplayUntil = 0;
@@ -438,12 +442,11 @@
       return;
     }
     if (video) video.play().catch(function () {});
-    // No video yet: the server's own embed page (the wrapper's direct child)
-    // presses its play button, the middle of its frame. Frames inside it
-    // (ads) are never clicked.
-    else if (window.parent === window.top && document.body) {
-      var el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
-      if (el && el.tagName !== 'IFRAME' && typeof el.click === 'function') el.click();
+    // No video yet: press the play button in the middle. In frames inside the server's own page
+    // (its player, but also ads) only a real play button (toPress in controls.ts).
+    else if (document.body) {
+      var el = zpModules['./controls.ts'].toPress(document.elementsFromPoint(window.innerWidth / 2, window.innerHeight / 2), window.parent === window.top, seen);
+      if (el) el.click();
     }
     setTimeout(tryAutoplay, 1500);
   }

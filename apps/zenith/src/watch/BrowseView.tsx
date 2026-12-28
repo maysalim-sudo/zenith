@@ -1,4 +1,3 @@
-import { useDesktop } from '@/ui/desktop';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
@@ -36,7 +35,6 @@ const LISTS: Partial<Record<HomeRow, ListName>> = {
  */
 export function BrowseView({ switcher }: { switcher: React.ReactNode }) {
   const t = useTheme();
-  const desktop = useDesktop();
   const top = useSafeAreaInsets().top;
   const bottom = useContentBottomInset();
   const { home } = useWatchSettings();
@@ -111,7 +109,7 @@ export function BrowseView({ switcher }: { switcher: React.ReactNode }) {
       <View style={{ gap: t.space.md }}>
         {switcher}
         <View style={{ paddingHorizontal: t.space.lg }}>
-          <Button variant="secondary" icon="options-outline" label="Browse by genre, country and more" style={desktop ? { alignSelf: 'flex-start' } : undefined} onPress={() => router.push('/browse')} />
+          <Button variant="secondary" icon="options-outline" label="Browse by genre, country and more" onPress={() => router.push('/browse')} />
         </View>
       </View>
       {loading && home.hero !== 'hidden' ? (

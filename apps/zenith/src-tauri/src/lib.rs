@@ -1,22 +1,22 @@
 //! Zenith for Windows and Linux: Zenith's own screens (Expo's web build) in a Tauri window.
 
+mod links;
 mod net;
 mod pass;
 mod player;
 mod sites;
 mod stream;
+mod update;
 mod vlc;
+mod windows;
 
 use net::{HttpRequest, HttpResponse, Net};
 use player::PlayerToken;
 use sites::{SiteAnswer, Sites};
-use tauri::{
-    webview::{NewWindowResponse, PageLoadEvent},
-    Manager, Url, WebviewUrl, WebviewWindowBuilder,
-};
+use tauri::{Manager, Url};
 
 /// Zenith's own start page, where the main window goes back to if a server page sends it away.
-struct HomeUrl(Url);
+pub(crate) struct HomeUrl(pub(crate) Url);
 use tauri::{AppHandle, State};
 
 /// Every web request of the page: through the site's own window when it's behind a passed
@@ -53,6 +53,45 @@ fn open_in_vlc(req: vlc::VlcRequest) -> Result<(), String> {
     vlc::open(req)
 }
 
+/// A trailer, Trakt's code page, the privacy policy: in the person's own browser.
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    links::open(&url)
+}
+
+/// A title in a window of its own. (Async: on Windows a window made in a plain command hangs.)
+#[tauri::command]
+async fn open_window(app: AppHandle, path: String) -> Result<(), String> {
+    windows::open_title(&app, &path)
+}
+
+/// The video in the small window over everything else.
+#[tauri::command]
+async fn open_player(app: AppHandle, window: tauri::WebviewWindow, path: String) -> Result<(), String> {
+    windows::open_player(&app, &window, &path)
+}
+
+#[tauri::command]
+async fn close_player(app: AppHandle) {
+    windows::close_player(&app);
+}
+
+/// Whether there is a newer Zenith (src/update.rs).
+#[tauri::command]
+async fn update_check(app: AppHandle, updates: State<'_, update::Updates>) -> Result<update::Checked, String> {
+    update::check(&app, &updates).await
+}
+
+#[tauri::command]
+async fn update_load(updates: State<'_, update::Updates>, part: tauri::ipc::Channel<Option<f64>>) -> Result<update::Ready, String> {
+    update::load(&updates, part).await
+}
+
+#[tauri::command]
+async fn update_install(app: AppHandle, updates: State<'_, update::Updates>) -> Result<(), String> {
+    update::install(&app, updates)
+}
+
 /// The token the page's player and frame.js share (src/watch/player/PlayerSurface.web.tsx).
 #[tauri::command]
 fn player_token(token: State<'_, PlayerToken>) -> String {
@@ -60,7 +99,14 @@ fn player_token(token: State<'_, PlayerToken>) -> String {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Opened a second time: the one that runs comes to the front. (Two at once would also get in
+    // each other's way when one installs an update.) Development copies may run side by side.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| windows::come_back(app)));
+    builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Updates::default())
         .setup(|app| {
             #[allow(unused_mut)]
             let mut frame_script = tauri::Manager::state::<PlayerToken>(app).frame_script();
@@ -75,27 +121,8 @@ pub fn run() {
                 frame_script.push_str(";\n");
                 frame_script.push_str(&extra);
             }
-            let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
-            #[cfg(target_os = "linux")]
-            let builder = builder.user_agent(player::LINUX_USER_AGENT);
-            builder
-                .title("Zenith")
-                .inner_size(1280.0, 800.0)
-                .min_inner_size(420.0, 600.0)
-                .background_color(tauri::window::Color(7, 9, 10, 255))
-                .initialization_script_for_all_frames(frame_script)
-                .on_new_window(|_, _| NewWindowResponse::Deny)
-                // A server page that sends Zenith's own page elsewhere: straight back. (Done on page
-                // load, which is only the main page; a navigation guard would also stop the
-                // player's frame from loading its server, as it sees frames too on Linux.)
-                .on_page_load(|webview, payload| {
-                    if payload.event() == PageLoadEvent::Started && !player::is_own_page(payload.url()) {
-                        if let Some(home) = webview.app_handle().try_state::<HomeUrl>() {
-                            let _ = webview.navigate(home.0.clone());
-                        }
-                    }
-                })
-                .build()?;
+            app.manage(windows::FrameScript(frame_script));
+            windows::open_main(app.handle())?;
             #[cfg(target_os = "linux")]
             if let Some(main) = tauri::Manager::get_webview_window(app, "main") {
                 player::open_frames(&main);
@@ -140,7 +167,12 @@ pub fn run() {
             });
         })
         .manage(Sites::default())
-        .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer, player_token, vlc_available, open_in_vlc])
-        .run(tauri::generate_context!())
-        .expect("Zenith couldn't start");
+        .invoke_handler(tauri::generate_handler![http_request, pass_site, site_answer, player_token, vlc_available, open_in_vlc, open_link, open_window, open_player, close_player, update_check, update_load, update_install])
+        .build(tauri::generate_context!())
+        .expect("Zenith couldn't start")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                update::closing(app);
+            }
+        });
 }

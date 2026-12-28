@@ -3,7 +3,6 @@ import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-n
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDesktop } from '../desktop';
 import { useTheme } from '../theme';
 import { Txt } from './Text';
 
@@ -13,7 +12,6 @@ import { Txt } from './Text';
  */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode }) {
   const t = useTheme();
-  const desktop = useDesktop();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
@@ -47,30 +45,6 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const backdrop = useAnimatedStyle(() => ({ opacity: fade.value }));
-  useEffect(() => {
-    if (!visible || !desktop) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [visible, desktop, onClose]);
-  if (desktop) {
-    if (!visible) return null;
-    return (
-      <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: t.space.xl }}>
-          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: t.c.scrim }]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-          <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: t.radius.panel, backgroundColor: t.c.surface1, borderWidth: t.size.hairline, borderColor: t.c.rim, paddingVertical: t.space.lg, gap: t.space.md }}>
-            {title ? (
-              <Txt variant="cardTitle" accessibilityRole="header" style={{ paddingHorizontal: t.space.lg }}>
-                {title}
-              </Txt>
-            ) : null}
-            {children}
-          </View>
-        </View>
-      </Modal>
-    );
-  }
   if (!mounted) return null;
   return (
     <Modal visible transparent statusBarTranslucent animationType="none" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>

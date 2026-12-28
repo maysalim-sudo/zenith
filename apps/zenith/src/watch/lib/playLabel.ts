@@ -1,5 +1,6 @@
 import { episodeCode } from '@zenith/api/lib/format';
 import { positionLabel } from '@zenith/api/lib/watchLink';
+import { isAfter } from '../../lib/progress.ts';
 
 // What Play starts and what its button says. Pure, so tests run it.
 
@@ -20,6 +21,13 @@ export function nextToPlay(seasons: { seasonNumber: number; episodeCount: number
   const after = real.find((s) => s.seasonNumber > prog.season);
   if (after) return { season: after.seasonNumber, episode: 1 };
   return { season: Math.max(1, prog.season), episode: Math.max(1, prog.episode) };
+}
+
+/** The episode after this one, over the end of a season; with `lastAired`, only once it's out. */
+export function episodeAfter(seasons: { seasonNumber: number; episodeCount: number }[], ep: EpisodeRef, lastAired?: EpisodeRef | null): EpisodeRef | null {
+  const count = (n: number) => (n > 0 ? (seasons.find((s) => s.seasonNumber === n)?.episodeCount ?? 0) : 0);
+  const next = ep.episode < count(ep.season) ? { season: ep.season, episode: ep.episode + 1 } : count(ep.season + 1) ? { season: ep.season + 1, episode: 1 } : null;
+  return next && lastAired && isAfter(next, lastAired) ? null : next;
 }
 
 /** "Play S01E02", "Resume S01E02 · 32 min in", "Play" (a movie). */

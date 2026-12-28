@@ -8,6 +8,7 @@ import { useEntry } from '@zenith/api/data/library';
 import { useCheckOff, useSavePosition } from '@/watch/data/playback';
 import { positionFor, useTitlePositions } from '@zenith/api/data/positions';
 import { shouldCheckOff } from '@/watch/lib/checkOff';
+import { episodeAfter } from '@/watch/lib/playLabel';
 import { episodeCode } from '@zenith/api/lib/format';
 import type { MediaType } from '@zenith/api/lib/types';
 import PlayerView, { type PlayerViewProps } from '@/watch/player/PlayerView';
@@ -37,6 +38,10 @@ export function WatchSession({
   onBack,
   onEpisode,
   onInfo,
+  next: given,
+  onState: heard,
+  controls,
+  onKey,
   playerRef,
 }: {
   type: MediaType;
@@ -51,6 +56,12 @@ export function WatchSession({
   onBack?: () => void;
   onEpisode: (season: number, episode: number) => void;
   onInfo?: PlayerViewProps['onInfo'];
+  /** What comes after this one instead of the next episode; null: nothing. */
+  next?: { label: string; go: () => void } | null;
+  /** Every report from the player, after it was saved. */
+  onState?: PlayerViewProps['onState'];
+  controls?: PlayerViewProps['controls'];
+  onKey?: PlayerViewProps['onKey'];
   playerRef?: Ref<PlayerHandle>;
 }) {
   const t = useTheme();
@@ -71,12 +82,8 @@ export function WatchSession({
     return out;
   }, [tv.data]);
 
-  const next = useMemo(() => {
-    if (type !== 'tv' || !season || !episode) return null;
-    if (episode < (seasonEpisodes[season] ?? 0)) return { season, episode: episode + 1 };
-    if (seasonEpisodes[season + 1]) return { season: season + 1, episode: 1 };
-    return null;
-  }, [type, season, episode, seasonEpisodes]);
+  const own = useMemo(() => (type === 'tv' && season && episode ? episodeAfter(tv.data?.seasons ?? [], { season, episode }) : null), [type, season, episode, tv.data]);
+  const next = given !== undefined ? given : own && { label: episodeCode(own.season, own.episode), go: () => onEpisode(own.season, own.episode) };
 
   // Where you are, saved every 10 s, on pause and when leaving.
   const last = useRef<{ time: number; duration: number; playing: boolean }>({ time: 0, duration: 0, playing: false });
@@ -112,6 +119,7 @@ export function WatchSession({
     );
 
   const onState = (state: PlayerState | null) => {
+    heard?.(state);
     if (!state || !(state.duration > 0)) return;
     const wasPlaying = last.current.playing;
     last.current = { time: state.time, duration: state.duration, playing: state.playing };
@@ -148,7 +156,7 @@ export function WatchSession({
     setEndedAt(null);
     if (!next) return;
     save();
-    onEpisode(next.season, next.episode);
+    next.go();
   };
 
   const saved = positionFor(positions.data, type, id, season, episode)?.seconds;
@@ -179,11 +187,14 @@ export function WatchSession({
             runtime: details.runtime,
           }}
           resumeAt={resumeAt}
+          exact={from !== undefined}
           autoplay={autoplay}
           fullscreen={fullscreen}
           onFullscreenChange={onFullscreenChange}
           onBack={onBack}
           onInfo={onInfo}
+          controls={controls}
+          onKey={onKey}
           onState={onState}
           onEnded={() => next && (prefs.autoplayNext ? setEndedAt(Date.now()) : undefined)}
           onNext={next ? goNext : undefined}
@@ -198,7 +209,7 @@ export function WatchSession({
       )}
       {secondsLeft !== null && secondsLeft > 0 && next ? (
         <UpNextCard
-          code={episodeCode(next.season, next.episode)}
+          code={next.label}
           seconds={secondsLeft}
           onPlay={goNext}
           onCancel={() => setEndedAt(null)}

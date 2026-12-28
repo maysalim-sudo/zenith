@@ -14,8 +14,8 @@ const HOUR = 60 * 60_000;
 export const useTitle = (source: SourceId, url: string) =>
   useQuery({ queryKey: ['read', 'title', url], staleTime: HOUR, queryFn: () => withPass(source, () => getTitle({ source, url })) });
 
-export const useChapters = (source: SourceId, url: string, enabled = true) =>
-  useQuery({ queryKey: ['read', 'chapters', url], enabled, staleTime: 10 * 60_000, queryFn: () => withPass(source, () => getChapters({ source, url })) });
+export const chaptersQuery = (source: SourceId, url: string) => ({ queryKey: ['read', 'chapters', url], staleTime: 10 * 60_000, queryFn: () => withPass(source, () => getChapters({ source, url })) });
+export const useChapters = (source: SourceId, url: string, enabled = true) => useQuery({ ...chaptersQuery(source, url), enabled });
 
 export const usePages = (source: SourceId, chapterUrl: string) =>
   useQuery({ queryKey: ['read', 'pages', chapterUrl], staleTime: HOUR, queryFn: () => withPass(source, () => getPages(source, chapterUrl)) });

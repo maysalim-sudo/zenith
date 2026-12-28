@@ -1,6 +1,8 @@
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Segmented } from '@/ui/kit';
+import { useDesktop } from '@/ui/desktop';
 import { useTheme } from '@/ui/theme';
 import { LibraryView } from './library';
 import { UpcomingView } from './upcoming';
@@ -12,6 +14,8 @@ type Part = 'library' | 'upcoming' | 'browse';
 export default function WatchScreen() {
   const t = useTheme();
   const [part, setPart] = useState<Part>('library');
+  // On the desktop its three parts are pages of the sidebar.
+  const desktop = useDesktop();
   const switcher = (
     <View style={{ paddingHorizontal: t.space.lg, marginBottom: t.space.md }}>
       <Segmented
@@ -26,6 +30,7 @@ export default function WatchScreen() {
       />
     </View>
   );
+  if (desktop) return <Redirect href="/library?shelf=watching" />;
   if (part === 'browse') return <BrowseView switcher={switcher} />;
   return part === 'library' ? <LibraryView switcher={switcher} /> : <UpcomingView switcher={switcher} />;
 }

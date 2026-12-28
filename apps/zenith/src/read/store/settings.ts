@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { reloads } from '@/lib/reloads';
 import { DEFAULT_READING_SETTINGS, mergeReadingSettings, patchReadingSettings, type ReadingSettings, type ReadingSettingsPatch } from './settingsModel';
 
 export * from './settingsModel';
@@ -14,16 +15,21 @@ let loaded = false;
 const listeners = new Set<() => void>();
 const loadedListeners = new Set<() => void>();
 
-AsyncStorage.getItem(KEY)
-  .then((saved) => {
-    if (saved) current = mergeReadingSettings(saved);
-  })
-  .catch(() => {})
-  .finally(() => {
-    loaded = true;
+const saved = reloads(
+  () => AsyncStorage.getItem(KEY),
+  (value) => {
+    if (value) current = mergeReadingSettings(value);
     listeners.forEach((l) => l());
-    loadedListeners.forEach((l) => l());
-  });
+  }
+);
+/** Reads them again: another window of the desktop app changed them. */
+export const reloadReadingSettings = saved.reload;
+
+saved.reload().finally(() => {
+  loaded = true;
+  listeners.forEach((l) => l());
+  loadedListeners.forEach((l) => l());
+});
 
 export function getReadingSettings(): ReadingSettings {
   return current;
@@ -31,6 +37,7 @@ export function getReadingSettings(): ReadingSettings {
 
 export function setReadingSettings(patch: ReadingSettingsPatch) {
   current = patchReadingSettings(current, patch);
+  saved.changed();
   AsyncStorage.setItem(KEY, JSON.stringify(current)).catch(() => {});
   listeners.forEach((l) => l());
 }

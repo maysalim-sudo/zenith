@@ -28,6 +28,9 @@ export interface TitleRef {
 
 export interface TitleDetails extends TitleRef {
   description: string;
+  /** As the site writes them; left out when it doesn't say. */
+  author?: string;
+  status?: string;
 }
 
 export interface ChapterRef {

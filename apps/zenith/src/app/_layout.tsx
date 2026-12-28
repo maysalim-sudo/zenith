@@ -23,24 +23,35 @@ import { useSession } from '@zenith/api/store/session';
 import { useSettingsLoaded } from '@/store/settings';
 import { CloudflarePass } from '@/read/features/cloudflare/CloudflarePass';
 import { HiddenPass } from '@/read/features/cloudflare/HiddenPass';
-import { UndoBar } from '@/ui/kit';
+import { isBare } from '@/desktop/shell/pages';
+import { usePage } from '@/desktop/shell/go';
+import { useShell } from '@/desktop/shell/useShell';
+import { Shell } from '@/desktop/shell/Shell';
+import { isMainWindow } from '@/desktop/windows/label';
+import { startPip } from '@/desktop/windows/pip';
+import { startSync } from '@/desktop/windows/sync';
+import { PageUndoBar } from '@/desktop/palette/Palette';
 import { useDesktop } from '@/ui/desktop';
 import { useTheme } from '@/ui/theme';
 import { startIconSync } from '@/ui/theme/iconSync';
 import { startMangaSync } from '@/read/store/sync';
+import { UpdateWatch } from '@/update';
 
 /** Expo Router shows this when anything below throws while drawing. */
 export { CrashScreen as ErrorBoundary };
 
 SplashScreen.preventAutoHideAsync();
 startIconSync();
-startMangaSync();
+startMangaSync(isMainWindow());
+startSync();
+startPip();
 
 // The last data each screen loaded is saved on the device, so a bad or missing
 // connection still opens straight into your shows instead of a spinner.
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'zenith-query-cache', throttleTime: 1000 });
 const persistOptions = {
-  persister,
+  // The desktop's other windows start from the saved pages too, but only the first one saves them.
+  persister: isMainWindow() ? persister : { ...persister, persistClient: () => {}, removeClient: () => {} },
   maxAge: CACHE_MAX_AGE,
   buster: 'v3', // bump when cached shapes change (v3: catalog lists became pages)
   dehydrateOptions: {
@@ -73,8 +84,12 @@ export default function RootLayout() {
   const { c } = useTheme();
   const ready = hydrated && settingsLoaded && (fontsLoaded || !!fontError);
   const desktop = useDesktop();
-  // The phone's bottom sheets; on the desktop a small window over the page (DesktopDialog).
-  const SHEET = desktop ? ({ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const) : sheet(c.surface1);
+  const { side } = useShell();
+  const { pathname } = usePage();
+  // The phone's bottom sheets and its own full windows; on the desktop all of them are dialogs over the page.
+  const OVER = { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } } as const;
+  const SHEET = desktop ? OVER : sheet(c.surface1);
+  const TASK = desktop ? OVER : ({ presentation: 'modal' } as const);
 
   useEffect(() => {
     if (!ready) return;
@@ -91,41 +106,45 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <KeyboardProvider>
           <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-            <SessionRefresher />
+            {isMainWindow() ? <SessionRefresher /> : null}
+            {isMainWindow() ? <UpdateWatch /> : null}
             <StatusBar style="light" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: c.page },
-                animation: reduced ? 'fade' : 'default',
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="title/[type]/[id]" />
-              <Stack.Screen name="season/[id]/[season]" />
-              {/* A task the user can abandon: search, sign in, settings. */}
-              <Stack.Screen name="search" options={{ presentation: 'modal', animation: reduced ? 'fade' : 'slide_from_bottom' }} />
-              <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
-              {/* Short interruptions: native sheets sized to their content. */}
-              <Stack.Screen name="status/[type]/[id]" options={SHEET} />
-              <Stack.Screen name="episode/[id]/[season]/[episode]" options={SHEET} />
-              <Stack.Screen name="sort" options={SHEET} />
-              <Stack.Screen name="trakt" options={SHEET} />
-              <Stack.Screen name="play/[type]/[id]" options={{ animation: 'fade', orientation: 'landscape' }} />
-              <Stack.Screen name="browse" />
-              <Stack.Screen name="manga/search" />
-              <Stack.Screen name="manga/sources" />
-              <Stack.Screen name="manga/title/[source]/[url]" />
-              <Stack.Screen name="manga/browse/[source]" />
-              <Stack.Screen name="manga/chapter/[source]/[chapter]" options={{ animation: 'fade' }} />
-            </Stack>
-            {/* Read: the Cloudflare check some manga sites show, passed in the background or in view. */}
-            <HiddenPass />
-            <CloudflarePass />
-            {/* Sits above the tab bar and the + button. */}
-            <UndoBar bottomOffset={132} />
-            <OfflineBanner />
+            <Shell>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: c.page },
+                  animation: reduced ? 'fade' : 'default',
+                }}
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="title/[type]/[id]" />
+                <Stack.Screen name="season/[id]/[season]" />
+                {/* A task the user can abandon: search, sign in, settings. */}
+                <Stack.Screen name="search" options={{ presentation: 'modal', animation: reduced ? 'fade' : 'slide_from_bottom' }} />
+                <Stack.Screen name="auth" options={TASK} />
+                <Stack.Screen name="settings" options={TASK} />
+                {/* Short interruptions: native sheets sized to their content. */}
+                <Stack.Screen name="status/[type]/[id]" options={SHEET} />
+                <Stack.Screen name="episode/[id]/[season]/[episode]" options={SHEET} />
+                <Stack.Screen name="sort" options={SHEET} />
+                <Stack.Screen name="trakt" options={SHEET} />
+                <Stack.Screen name="play/[type]/[id]" options={{ animation: 'fade', orientation: 'landscape' }} />
+                <Stack.Screen name="browse" />
+                <Stack.Screen name="manga/search" />
+                <Stack.Screen name="manga/sources" />
+                <Stack.Screen name="manga/title/[source]/[url]" />
+                <Stack.Screen name="manga/browse/[source]" />
+                <Stack.Screen name="manga/chapter/[source]/[chapter]" options={{ animation: 'fade' }} />
+              </Stack>
+              {/* Read: the Cloudflare check some manga sites show, passed in the background or in view. */}
+              <HiddenPass />
+              <CloudflarePass />
+              {/* On the phone it sits above the tab bar and the + button. */}
+              <PageUndoBar bottomOffset={desktop ? 0 : 132} />
+              {/* The desktop's sidebar says it at its foot; its reader, where the pages would be. */}
+              {side === 'sidebar' || (desktop && isBare(pathname)) ? null : <OfflineBanner />}
+            </Shell>
           </PersistQueryClientProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

@@ -17,7 +17,7 @@ import PlayerSettings, { type SettingsTab } from './PlayerSettings';
 import { INTRO_JUMP, menuRows, nextSubtitle, rememberedCommands, showSkipIntro, sleepDue, type KeyAction, type Sleep, type SleepMode } from './controls';
 import { parseCues } from './ownSubtitles';
 import { pickSubtitleFile } from './subtitleFile';
-import { toggleWindowFullscreen, useMouseWake, usePlayerKeys } from './usePlayerKeys';
+import { toggleWindowFullscreen, useMouseWake, useOwnKeys, usePlayerKeys } from './usePlayerKeys';
 import VolumeSlider from './VolumeSlider';
 
 /** Desktop: play, skip and volume sit in the bar (a mouse); the phone keeps the big middle buttons. */
@@ -26,9 +26,10 @@ import { Glass } from '@/ui/kit/Glass';
 import GestureLayer from './GestureLayer';
 import { fillScale } from './gestures';
 import { resetBrightness } from './device';
-import { setPlayerSettings, usePlayerSettings } from './playerSettings';
+import { setPlayerSettings, usePlayerSettings } from './playerSettingsStore';
 import type { PlayableMedia, PlayerCommand, PlayerHandle, PlayerState } from './types';
 import { checkAppMessage } from './protocol';
+import { slipped, startAt } from './autoplay';
 import { chrome } from './chrome';
 import { lastServerIndex, rememberServer } from './lastServer';
 import { pickSubtitle } from './subtitlePick';
@@ -45,10 +46,32 @@ const NO_SERVER = 'No server could play this. Pick one to try again.';
 const CONTROLS_HIDE_MS = 3000;
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
+/** What a set of controls gets to draw and do (the desktop's: src/desktop/watching/Controls.tsx). */
+export interface ControlsProps {
+  state: PlayerState | null;
+  /** Zenith's controls work: the stream plays, and the server's own aren't on. */
+  ready: boolean;
+  serverControls: boolean;
+  /** The mouse moved lately, or it's paused. */
+  visible: boolean;
+  server: string;
+  fullscreen: boolean;
+  skipSeconds: number;
+  send: (command: PlayerCommand) => void;
+  /** The mouse is on something that must stay. */
+  wake: () => void;
+  openMenu: (page: MenuPage) => void;
+  /** Skips the intro; null when there's none to skip now. */
+  skipIntro: (() => void) | null;
+  onNext?: () => void;
+}
+
 export interface PlayerViewProps {
   media: PlayableMedia;
   /** Seconds to start from, applied once when the stream first reports its length. */
   resumeAt?: number;
+  /** The second was asked for: not a saved place that may be the end. */
+  exact?: boolean;
   /** Start the stream without a tap (Up next, or the viewer pressed Play already). */
   autoplay?: boolean;
   fullscreen: boolean;
@@ -63,6 +86,10 @@ export interface PlayerViewProps {
   overlay?: React.ReactNode;
   /** Which server is in use and whether its own controls are on (for buttons outside the player). */
   onInfo?: (info: { server: number; servers: string[]; serverControls: boolean }) => void;
+  /** Controls to draw instead of the player's own. */
+  controls?: (c: ControlsProps) => React.ReactNode;
+  /** Hears each key first; true: it's done. */
+  onKey?: (action: KeyAction) => boolean;
 }
 
 /**
@@ -73,7 +100,7 @@ export interface PlayerViewProps {
 const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView(props, ref) {
   const t = useTheme();
   const styles = useStyles();
-  const { media, resumeAt, autoplay, fullscreen, onFullscreenChange, onState, onEnded, onNext, onBack, overlay } = props;
+  const { media, resumeAt, exact, autoplay, fullscreen, onFullscreenChange, onState, onEnded, onNext, onBack, overlay, controls, onKey } = props;
   const web = useRef<WebViewRef>(null);
   const token = useMemo(makeToken, []);
   const [providerIndex, setProviderIndex] = useState(lastServerIndex);
@@ -133,16 +160,21 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
     };
   }, [playing]);
 
+  // The jump to where you were, until the video plays from there. A jump of your own ends it.
+  const jump = useRef<{ to: number; tries: number; at: number } | null>(null);
+  // Where the video was when its server changed: the next one starts there.
+  const place = useRef<number | null>(null);
   const send = useCallback((command: PlayerCommand) => {
+    if (command.action === 'seek' || command.action === 'seekBy') jump.current = null;
     web.current?.injectJavaScript(js.command(command));
   }, []);
-
 
   // A new title, episode or server: load it in the same page.
   const first = useRef(true);
   useEffect(() => {
     setStream(null);
     resumed.current = false;
+    jump.current = null;
     wrongRef.current = false;
     qualityApplied.current = false;
     setState(null);
@@ -158,6 +190,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   useEffect(() => {
     const first = lastServerIndex();
     tried.current = new Set([first]);
+    place.current = null;
     setProviderIndex(first);
   }, [media.type, media.id, media.season, media.episode]);
 
@@ -222,7 +255,17 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
           if (!resumed.current && next.duration > 0) {
             resumed.current = true;
             if (!serverControlsRef.current) send({ action: 'clean', on: true });
-            if (resumeAt && resumeAt > 0 && resumeAt < next.duration - 30 && next.time < 5) send({ action: 'seek', time: resumeAt });
+            const to = startAt({ at: place.current ?? resumeAt, duration: next.duration, time: next.time, exact: place.current !== null || !!exact });
+            if (to !== null) {
+              send({ action: 'seek', time: to });
+              jump.current = { to, tries: 1, at: Date.now() };
+            }
+          } else if (jump.current) {
+            const { to, tries, at } = jump.current;
+            if (slipped({ to, time: next.time, tries, waited: Date.now() - at })) {
+              send({ action: 'seek', time: to });
+              jump.current = { to, tries: tries + 1, at: Date.now() };
+            } else if (next.playing && next.time >= 5) jump.current = null;
           }
           // Your subtitle language, turned on once per video when its tracks first arrive;
           // what you pick in the panel afterwards stays.
@@ -269,7 +312,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
           break;
       }
     },
-    [nextServer, resumeAt, send]
+    [nextServer, resumeAt, exact, send]
   );
 
   useEffect(() => {
@@ -375,13 +418,20 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   // Desktop: the mouse moving over the player shows its controls; the pointer hides with them.
   useMouseWake(ownControls && !screenLocked, showControls, ownControls && playing && !controlsVisible && menu === null && settingsTab === null);
 
+  useOwnKeys(ownControls);
+  const introNow = ownControls && showSkipIntro({ isEpisode: media.type === 'tv', time: state?.time ?? 0, used: introUsed, enabled: prefs.skipIntro });
+  const skipIntro = () => {
+    setIntroUsed(true);
+    send({ action: 'seekBy', delta: INTRO_JUMP });
+  };
+
   // Desktop keys (none while a field has focus; Esc closes the menu or window first).
   usePlayerKeys(true, (action: KeyAction) => {
     if (action === 'close') {
       if (settingsTab) return setSettingsTab(null);
       if (menu) return setMenu(null);
-      return;
     }
+    if (onKey?.(action) || action === 'close') return;
     if (action === 'fullscreen') return void toggleWindowFullscreen();
     if (action === 'next') return onNext?.();
     if (!ready) return;
@@ -401,6 +451,8 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         return send({ action: 'setMuted', muted: !state?.muted });
       case 'subtitle':
         return send({ action: 'setTrack', index: nextSubtitle(state?.tracks.length ?? 0, state?.track ?? -1) });
+      case 'intro':
+        return introNow ? skipIntro() : undefined;
     }
   });
   const time = scrubTime ?? state?.time ?? 0;
@@ -409,8 +461,12 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const pickServer = (i: number) => {
     setNotice(null);
     tried.current.add(i);
+    if (state && state.time > 5 && state.event !== 'ended') place.current = state.time;
     setProviderIndex(i);
-    if (i === providerIndex) web.current?.injectJavaScript(js.load(url, true));
+    if (i !== providerIndex) return;
+    resumed.current = false;
+    jump.current = null;
+    web.current?.injectJavaScript(js.load(url, true));
   };
 
   // Buttons outside the player (the title page's bar).
@@ -455,7 +511,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
       ) : null}
 
       {/* Over a playing stream with our controls, taps never reach the server's page (its ads). */}
-      {ownControls && (
+      {ownControls && !controls && (
         <GestureLayer
           fullscreen={fullscreen}
           gestures={gestures}
@@ -502,7 +558,9 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         </View>
       )}
 
-      {(!ready || serverControls) && (
+      {controls?.({ state, ready: ownControls, serverControls, visible: controlsVisible, server: provider.name, fullscreen, skipSeconds: prefs.skipSeconds, send, wake: showControls, openMenu, skipIntro: introNow ? skipIntro : null, onNext })}
+
+      {!controls && (!ready || serverControls) && (
         <View style={styles.preTop} pointerEvents="box-none">
           {onBack && (
             <IconButton onPress={onBack} label="Back">
@@ -525,7 +583,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         </View>
       )}
 
-      {ownControls && controlsVisible && !screenLocked && (
+      {!controls && ownControls && controlsVisible && !screenLocked && (
         <View style={[StyleSheet.absoluteFill, styles.controls]} pointerEvents="box-none">
           <View style={styles.topRow} pointerEvents="box-none">
             {onBack && (
@@ -648,13 +706,10 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
       )}
 
       {/* Skip intro: a glass pill over the picture in an episode's first minutes. */}
-      {ownControls && !screenLocked && menu === null && settingsTab === null && showSkipIntro({ isEpisode: media.type === 'tv', time: state?.time ?? 0, used: introUsed, enabled: prefs.skipIntro }) && (
+      {!controls && introNow && !screenLocked && menu === null && settingsTab === null && (
         <View style={styles.skipIntroWrap} pointerEvents="box-none">
           <Pressable
-            onPress={() => {
-              setIntroUsed(true);
-              send({ action: 'seekBy', delta: INTRO_JUMP });
-            }}
+            onPress={skipIntro}
             accessibilityRole="button"
             accessibilityLabel="Skip intro"
           >
@@ -671,6 +726,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         page={menu ?? 'root'}
         onPage={setMenu}
         onClose={() => setMenu(null)}
+        room={controls ? box.height : undefined}
         data={{
           rows: menuRows({ state, s: prefs, server: provider.name, sleep: sleep.mode }),
           servers: PROVIDERS.map((p, i) => ({ name: p.name, selected: i === providerIndex })),

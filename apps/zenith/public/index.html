@@ -9,6 +9,8 @@
     <style id="expo-reset">
       /* Dark before the app starts, never a white flash. */
       body { background: #07090A; }
+      /* Windows draws wide white scrollbars otherwise. */
+      * { scrollbar-width: thin; scrollbar-color: #3A4646 transparent; }
       /* These styles make the body full-height */
       html,
       body {
@@ -31,7 +33,13 @@
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
-    <div id="root"><div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#07090A">
+    <!-- The desktop app's window has no system frame: until Zenith's own title bar is there, this
+         strip moves and closes it, also when the app never starts. -->
+    <div id="root"><div id="boot-strip" data-tauri-drag-region style="display:none;position:fixed;top:0;left:0;right:0;height:44px;z-index:1">
+      <button aria-label="Close" onclick="window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' })" style="position:absolute;right:0;top:0;width:46px;height:44px;border:0;background:none;color:#A3A9AA;font:16px system-ui">&#10005;</button>
+    </div>
+    <script>if (window.__TAURI_INTERNALS__) document.getElementById('boot-strip').style.display = 'block';</script>
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#07090A">
       <svg width="96" height="96" viewBox="0 0 120 120" role="img" aria-label="Zenith, loading">
         <circle cx="60" cy="60" r="46" fill="none" stroke="#1F6F69" stroke-width="4" />
         <path d="M40 38H80L44 82H84" fill="none" stroke="#4FD1C5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />

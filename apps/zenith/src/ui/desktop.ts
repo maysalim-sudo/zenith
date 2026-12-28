@@ -1,9 +1,11 @@
 import { Platform, useWindowDimensions } from 'react-native';
+import { isDesktopLayout } from './desktopRule';
 
-/** The desktop app, wide enough to be laid out as one (a narrow window keeps the phone's look). */
-export const DESKTOP_MIN = 900;
+/** Whether this page runs in the desktop app's own window (Tauri), not in a browser or on the phone. */
+export const isDesktopApp = '__TAURI_INTERNALS__' in globalThis;
 
+/** Whether to draw the desktop's own layout (src/desktop) instead of the phone's. */
 export function useDesktop(): boolean {
   const { width } = useWindowDimensions();
-  return Platform.OS === 'web' && width >= DESKTOP_MIN;
+  return isDesktopLayout({ web: Platform.OS === 'web', app: isDesktopApp, width });
 }

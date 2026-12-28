@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ListName, useCatalogList, useForYou, useSearch } from '@zenith/api/data/catalog';
+import { ToDiscover } from '@/desktop/discover/ToDiscover';
 import { useBrowse } from '@/watch/data/browse';
 import { BrowsePanel } from '@/watch/features/browse/BrowsePanel';
 import { DEFAULT_FILTER, needsAdult, PRESETS, type BrowseFilter } from '@/watch/lib/browse';
@@ -12,6 +13,7 @@ import { PosterCard, PosterCardSkeleton } from '@/watch/features/home/PosterCard
 import { useGrid } from '@/watch/features/home/useGrid';
 import { itemKey } from '@zenith/api/lib/format';
 import type { CatalogItem, Pick } from '@zenith/api/lib/types';
+import { useDesktop } from '@/ui/desktop';
 import { Chip, EmptyState, IconButton, SearchField, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
@@ -38,7 +40,7 @@ function useDebounced<T>(value: T, ms: number) {
  * Browse (from Zenith Streaming's search): quick picks, filters with Pin to Home, endless lists and
  * a search box, as a poster grid. Opens on the filters.
  */
-export default function BrowseScreen() {
+function PhoneBrowse() {
   const t = useTheme();
   const bottom = useSafeAreaInsets().bottom + t.space.xxl;
   const grid = useGrid();
@@ -131,4 +133,9 @@ export default function BrowseScreen() {
       )}
     </SafeAreaView>
   );
+}
+
+/** On the desktop that's Discover. */
+export default function BrowseScreen() {
+  return useDesktop() ? <ToDiscover href="/find" /> : <PhoneBrowse />;
 }

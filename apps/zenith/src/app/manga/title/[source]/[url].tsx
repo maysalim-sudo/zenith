@@ -1,3 +1,4 @@
+import { MangaTitleScreen } from '@/desktop/read/MangaTitleScreen';
 import { useDesktop } from '@/ui/desktop';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -19,10 +20,9 @@ import { useSiteImage } from '@/read/features/titles/useSiteImage';
 
 const isSource = (v: unknown): v is SourceId => SITES.some((s) => s.id === v);
 
-export default function TitleScreen() {
+function PhoneTitle() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const desktop = useDesktop();
   const params = useLocalSearchParams<{ source: string; url: string }>();
   const source: SourceId = isSource(params.source) ? params.source : 'mangaread';
   const url = String(params.url ?? '');
@@ -100,10 +100,10 @@ export default function TitleScreen() {
                 icon="book-outline"
                 label={`Continue: ${progress.chapterName}`}
                 onPress={() => read({ url: progress.chapterUrl, name: progress.chapterName, date: null })}
-                style={desktop ? undefined : { flex: 1 }}
+                style={{ flex: 1 }}
               />
             ) : chapters.data?.length ? (
-              <Button variant="primary" icon="book-outline" label="Start reading" onPress={() => read(chapters.data[chapters.data.length - 1])} style={desktop ? undefined : { flex: 1 }} />
+              <Button variant="primary" icon="book-outline" label="Start reading" onPress={() => read(chapters.data[chapters.data.length - 1])} style={{ flex: 1 }} />
             ) : null}
             <Button
               icon={saved ? 'bookmark' : 'bookmark-outline'}
@@ -139,7 +139,6 @@ export default function TitleScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.c.page }} edges={['top']}>
-      <View style={desktop ? { flex: 1, width: '100%', maxWidth: 1000, paddingHorizontal: t.space.lg } : { flex: 1 }}>
       <View style={{ paddingHorizontal: t.space.sm, paddingVertical: t.space.xs }}>
         <IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />
       </View>
@@ -175,7 +174,6 @@ export default function TitleScreen() {
           );
         }}
       />
-      </View>
       {title.data ? <ShelfSheet title={title.data} chapters={chapters.data?.length ?? 0} visible={shelving} onClose={() => setShelving(false)} /> : null}
       <Sheet visible={!!marking} onClose={() => setMarking(null)} title={marking?.name}>
         {marking ? (
@@ -197,4 +195,8 @@ export default function TitleScreen() {
       </Sheet>
     </SafeAreaView>
   );
+}
+
+export default function TitleScreen() {
+  return useDesktop() ? <MangaTitleScreen /> : <PhoneTitle />;
 }

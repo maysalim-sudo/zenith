@@ -1,111 +1,49 @@
 import { useDesktop } from '@/ui/desktop';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { backgroundPass } from '@/read/features/cloudflare/backgroundPass';
-import { requestPass } from '@/read/features/cloudflare/passStore';
+import { mangaHref } from '@/desktop/discover/model';
+import { ToDiscover } from '@/desktop/discover/ToDiscover';
 import { ShelfSheet } from '@/read/features/library/ShelfSheet';
 import { FilterSheet } from '@/read/features/search/FilterSheet';
 import { MergedCover } from '@/read/features/search/MergedCover';
 import { openTitle, SitePicker } from '@/read/features/search/SitePicker';
+import { useMangaSearch, useMySites } from '@/read/features/search/useMangaSearch';
 import { COVER_WIDTH } from '@/read/features/titles/Cover';
-import { getTitle, MissingGenre, safeResults, search, searchAll } from '@/read/sources';
 import { DEFAULT_QUERY, isFiltered, SORTS, STATUSES, type Query } from '@/read/sources/filters';
-import { SiteBlocked } from '@/read/sources/http';
-import { mergeResults, sortCards, type Card } from '@/read/sources/merge';
-import { enabledSites, siteOf } from '@/read/sources/sites';
+import type { Card } from '@/read/sources/merge';
+import { siteOf } from '@/read/sources/sites';
 import type { SourceId, TitleRef } from '@/read/sources/types';
-import { getReadingSettings, useReadingSettings } from '@/read/store/settings';
 import { Chip, EmptyState, IconButton, SearchField, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
-
-/** How each site is doing for the current search. */
-type SiteState = 'loading' | 'checking' | 'blocked' | 'failed' | 'nogenre' | { count: number };
 
 /**
  * One grid, one card per manhwa: every switched-on site is asked at once and matching titles merge
  * into one card with badges for its sites, languages and 18+. A site behind a Cloudflare check never
  * holds the grid up: it's passed in the background and its cards join when it opens.
  */
-export default function SearchScreen() {
+function PhoneSearch() {
   const t = useTheme();
   const bottom = useSafeAreaInsets().bottom + t.space.xxl;
   const { width } = useWindowDimensions();
-  const desktop = useDesktop();
   // Search's "See all" opens this with its words.
   const initial = String(useLocalSearchParams<{ q?: string }>().q ?? '').trim();
+  const mine = useMySites();
   const [text, setText] = useState(initial);
-  const [query, setQuery] = useState<Query>({ ...DEFAULT_QUERY, text: initial });
-  const [cards, setCards] = useState<Card[]>([]);
-  const [sites, setSites] = useState<Partial<Record<SourceId, SiteState>>>({});
+  const [query, setQuery] = useState<Query>({ ...DEFAULT_QUERY, text: initial, sites: mine });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [picking, setPicking] = useState<TitleRef | null>(null);
   const [choosing, setChoosing] = useState<Card | null>(null);
-  const run = useRef(0);
-  const settings = useReadingSettings();
-  // The sites switched on in Settings → Sources, without adult sites while Adult titles is off.
-  const mine = enabledSites(settings.sources, settings.adultTitles).map((s) => s.id);
-  const mineKey = mine.join(',');
+  const { cards: sorted, sites, asked, loading: stillLoading, again, retry, pass } = useMangaSearch(query);
 
-  const setSite = (id: number, site: SourceId, state: SiteState) => {
-    if (run.current === id) setSites((s) => ({ ...s, [site]: state }));
-  };
-  const add = (id: number, site: SourceId, results: TitleRef[]) => {
-    if (run.current !== id) return;
-    setCards((c) => mergeResults(c, results));
-    setSite(id, site, { count: results.length });
-  };
-
-  /** One site on its own: after a pass, or Retry. */
-  const searchOne = async (id: number, q: Query, site: SourceId, afterPass = false): Promise<void> => {
-    setSite(id, site, 'loading');
-    try {
-      add(id, site, await safeResults(await search(site, q), getReadingSettings().adultTitles, getTitle));
-    } catch (err) {
-      if (err instanceof SiteBlocked && !afterPass) return passQuietly(id, q, site);
-      setSite(id, site, err instanceof MissingGenre ? 'nogenre' : err instanceof SiteBlocked ? 'blocked' : 'failed');
-    }
-  };
-
-  /** A blocked site: try the hidden pass first; only a box to tick needs Salim. */
-  const passQuietly = async (id: number, q: Query, site: SourceId): Promise<void> => {
-    setSite(id, site, 'checking');
-    if (await backgroundPass(site)) return searchOne(id, q, site, true);
-    setSite(id, site, 'blocked');
-  };
-
-  /** Salim tapped "needs a check": the visible check screen. */
-  const passByHand = async (site: SourceId): Promise<void> => {
-    const id = run.current;
-    setSite(id, site, 'checking');
-    if (await requestPass(site)) return searchOne(id, query, site, true);
-    setSite(id, site, 'blocked');
-  };
-
-  const go = async (q: Query) => {
-    const id = ++run.current;
-    setCards([]);
-    setSites(Object.fromEntries(q.sites.map((s) => [s, 'loading'])));
-    for await (const r of searchAll(q, getReadingSettings().adultTitles)) {
-      if (run.current !== id) return;
-      if (r.status === 'ok') add(id, r.source, r.results);
-      else if (r.status === 'blocked') void passQuietly(id, q, r.source);
-      else setSite(id, r.source, r.status === 'nogenre' ? 'nogenre' : 'failed');
-    }
-  };
-
-  // Something to browse straight away, and again when the switched-on sites change.
-  useEffect(() => {
-    const q = { ...query, sites: mine };
-    setQuery(q);
-    void go(q);
-  }, [mineKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Again when the switched-on sites change.
+  useEffect(() => setQuery((q) => ({ ...q, sites: mine })), [mine]);
 
   const submit = (patch: Partial<Query> = {}) => {
     const q = { ...query, text: text.trim(), ...patch };
-    setQuery(q);
-    void go(q);
+    if (JSON.stringify(q) === JSON.stringify(query)) again();
+    else setQuery(q);
   };
 
   const filtered = isFiltered(query, mine);
@@ -113,19 +51,16 @@ export default function SearchScreen() {
   const summary = [query.sort !== 'auto' ? sortLabel : null, ...query.types, query.status !== 'any' ? STATUSES.find((s) => s.id === query.status)?.label : null, ...query.genres]
     .filter(Boolean)
     .join(' · ');
-  const sorted = useMemo(() => sortCards(cards), [cards]);
   const columns = Math.max(3, Math.floor((width - t.space.lg * 2 + t.space.md) / (COVER_WIDTH + t.space.md)));
   const cell = (width - t.space.lg * 2 - t.space.md * (columns - 1)) / columns;
-  const asked = enabledSites(query.sites, settings.adultTitles);
-  const stillLoading = asked.some((s) => sites[s.id] === 'loading' || sites[s.id] === 'checking');
 
   const siteChip = (id: SourceId) => {
     const st = sites[id] ?? 'loading';
     const name = siteOf(id).name;
     if (typeof st === 'object')
       return <Chip key={id} label={`${name} ${st.count}`} onPress={() => router.push({ pathname: '/manga/browse/[source]', params: { source: id, query: JSON.stringify(query) } })} />;
-    if (st === 'blocked') return <Chip key={id} label={`${name} · needs a check`} accent={t.c.destructive} onAccent="#fff" selected onPress={() => void passByHand(id)} />; // raw-ok: white on the warning colour, as in Reader
-    if (st === 'failed') return <Chip key={id} label={`${name} · retry`} onPress={() => void searchOne(run.current, query, id)} />;
+    if (st === 'blocked') return <Chip key={id} label={`${name} · needs a check`} accent={t.c.destructive} onAccent="#fff" selected onPress={() => void pass(id)} />; // raw-ok: white on the warning colour, as in Reader
+    if (st === 'failed') return <Chip key={id} label={`${name} · retry`} onPress={() => retry(id)} />;
     if (st === 'nogenre') return <Chip key={id} label={`${name} · no such genre`} />;
     return <Chip key={id} label={`${name} …`} />;
   };
@@ -150,7 +85,7 @@ export default function SearchScreen() {
                 </Txt>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-                <View style={desktop ? { width: 560 } : { flex: 1 }}>
+                <View style={{ flex: 1 }}>
                   <SearchField
                     value={text}
                     onChangeText={(v) => {
@@ -177,7 +112,7 @@ export default function SearchScreen() {
             </View>
             {/* Each site's state; tap one to see all of its results, retry it, or pass its check. */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space.sm, paddingHorizontal: t.space.lg }}>
-              {asked.map((s) => siteChip(s.id))}
+              {asked.map(siteChip)}
             </ScrollView>
           </View>
         }
@@ -205,4 +140,10 @@ export default function SearchScreen() {
       <ShelfSheet title={picking} chapters={0} visible={!!picking} onClose={() => setPicking(null)} />
     </SafeAreaView>
   );
+}
+
+/** On the desktop, manga is a part of Discover. */
+export default function SearchScreen() {
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  return useDesktop() ? <ToDiscover href={mangaHref({ ...DEFAULT_QUERY, text: q ?? '' }, DEFAULT_QUERY.sites)} /> : <PhoneSearch />;
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkCommand } from '../src/watch/player/protocol.ts';
 import { DEFAULT_SETTINGS } from '../src/watch/store/settingsModel.ts';
-import { INTRO_JUMP, cueCss, keyAction, menuRows, nextSubtitle, rememberedCommands, shifted, showSkipIntro, sleepDue } from '../src/watch/player/controls.ts';
+import { toPress, INTRO_JUMP, cueCss, keyAction, menuRows, nextSubtitle, rememberedCommands, shifted, showSkipIntro, sleepDue } from '../src/watch/player/controls.ts';
 import type { PlayerState } from '../src/watch/player/types.ts';
 
 const style = { size: 'M', colour: 'white', box: true, raise: false } as const;
@@ -75,6 +75,17 @@ test('keys, but never while typing', () => {
   assert.equal(k('m', 'DIV', true), null);
 });
 
+test('the desktop’s own keys, by letter or by the key’s place', () => {
+  const k = (key: string, code = '') => keyAction({ key, code, target: null });
+  assert.deepEqual(['s', 'l', 'p', 't', 'w'].map((l) => k(l)), ['intro', 'lights', 'pip', 'theater', 'watched']);
+  assert.equal(k('T'), 'theater');
+  // An Arabic keyboard prints another letter on the same key.
+  assert.equal(k('ف', 'KeyT'), 'theater');
+  assert.equal(k('ن', 'KeyF'), 'fullscreen');
+  // A key that prints a letter goes by it, wherever it is.
+  assert.equal(k('q', 'KeyA'), null);
+});
+
 test('C goes through the tracks, then off', () => {
   assert.equal(nextSubtitle(2, -1), 0);
   assert.equal(nextSubtitle(2, 0), 1);
@@ -130,4 +141,35 @@ test("the gear menu's rows and their values", () => {
     { key: 'server', value: 'vidlink' },
   ]);
   assert.equal(menuRows({ state: null, s, server: 'x', sleep: 'episode' }).find((r) => r.key === 'sleep')?.value, 'After this episode');
+});
+
+test('starting by itself presses the middle of the server’s page, and in a frame inside it only a play button', () => {
+  type El = Record<string, unknown>;
+  // `inside`: what it stands in, by selector.
+  const el = (o: El, inside: { button?: El; link?: El } = {}): El => ({ tagName: 'DIV', id: '', className: '', click() {}, getAttribute: () => null, closest: (q: string) => (q === 'a[href]' ? inside.link : inside.button) ?? null, ...o });
+  const button = (o: El) => el({ tagName: 'BUTTON', ...o });
+  const attr = (name: string, value: string) => ({ getAttribute: (n: string) => (n === name ? value : null) });
+  const drawing = (b: El) => el({ tagName: 'path', click: undefined }, { button: b });
+  const press = (els: El[], embed: boolean, hidden: El[] = []) => toPress(els as never, embed, (e) => !hidden.includes(e as never));
+  const picture = el({ id: 'poster', className: 'play' });
+  assert.equal(press([picture], true), picture);
+  assert.equal(press([el({ tagName: 'IFRAME' }), picture], true), null);
+  // A drawing in a button has no click of its own.
+  const big = button({ id: 'bigPlay', className: 'jw-bigplay' });
+  assert.equal(press([drawing(big)], true), big);
+  assert.equal(press([drawing(big)], false), big);
+  const named = button(attr('aria-label', 'Play'));
+  assert.equal(press([drawing(named)], false), named);
+  // An ad's frame: nothing there is pressed.
+  assert.equal(press([picture], false), null);
+  assert.equal(press([drawing(button({ id: 'download' }))], false), null);
+  assert.equal(press([drawing(button(attr('aria-label', 'Play now and win')))], false), null);
+  assert.equal(press([], false), null);
+  // 2embed: a link to an ad, in a layer nobody can see, over the play button.
+  const ad = el({ tagName: 'A' }, { link: el(attr('href', 'https://ad.example/')) });
+  const layer = el({});
+  assert.equal(press([ad, layer, picture], true, [layer]), picture);
+  // A link that only runs the page's own button is fine.
+  const own = el({ tagName: 'A' }, { link: el(attr('href', '#')) });
+  assert.equal(press([own], true), own);
 });

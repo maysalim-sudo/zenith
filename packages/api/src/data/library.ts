@@ -45,10 +45,14 @@ const includeSpecials = () =>
   isGuest() ? useGuest.getState().includeSpecials : Boolean(useSession.getState().user?.settings.includeSpecials);
 
 /** Everything that depends on the library — refreshed after any change. */
-export function invalidateLibrary(qc = queryClient) {
+/** Called after each change to the library made here: the desktop's other windows follow it. */
+export const libraryChanged = new Set<() => void>();
+
+export function invalidateLibrary(qc = queryClient, tell = true) {
   for (const key of ['upNext', 'library', 'entry', 'stats', 'calendar']) {
     qc.invalidateQueries({ queryKey: [key] });
   }
+  if (tell) libraryChanged.forEach((l) => l());
 }
 
 // ─── Reads ────────────────────────────────────────────────────────────────────
@@ -116,6 +120,10 @@ export function useLibrary() {
     ? { data: guest, isLoading: false, isError: false, error: null, refetch: async () => {}, isRefetching: false }
     : query;
 }
+
+/** The library as last loaded, for code outside a component. */
+export const libraryNow = (): LibraryItem[] =>
+  isGuest() ? guestList() : (queryClient.getQueryData<LibraryItem[]>(['library', useSession.getState().user?.id]) ?? []);
 
 /** The library entry for one title, or null if it isn't tracked. */
 export function useEntry(mediaType: MediaType, tmdbId: number) {
@@ -221,6 +229,8 @@ export function useCalendar() {
 }
 
 // ─── Writes ───────────────────────────────────────────────────────────────────
+// Exported as they are for the desktop, which does one thing to many titles at once
+// and says so in one message; everything else uses useLibraryActions below.
 
 interface AddInput {
   tmdbId: number;
@@ -228,7 +238,7 @@ interface AddInput {
   status?: Status;
 }
 
-async function addTitle({ tmdbId, mediaType, status }: AddInput): Promise<LibraryItem> {
+export async function addTitle({ tmdbId, mediaType, status }: AddInput): Promise<LibraryItem> {
   if (!isGuest()) {
     return api<{ item: LibraryItem }>('/library', { method: 'POST', body: { tmdbId, mediaType, status } }).then((r) => r.item);
   }
@@ -254,7 +264,7 @@ async function addTitle({ tmdbId, mediaType, status }: AddInput): Promise<Librar
   return item;
 }
 
-async function applyProgress(item: LibraryItem, action: ProgressAction): Promise<LibraryItem> {
+export async function applyProgress(item: LibraryItem, action: ProgressAction): Promise<LibraryItem> {
   if (!isGuest()) {
     return api<{ item: LibraryItem }>(`/library/${item._id}/progress`, { method: 'POST', body: action }).then((r) => r.item);
   }
@@ -291,7 +301,7 @@ async function applyProgress(item: LibraryItem, action: ProgressAction): Promise
   return { ...item, ...patch };
 }
 
-async function updateItem(item: LibraryItem, patch: { status?: Status; rating?: number | null }): Promise<LibraryItem> {
+export async function updateItem(item: LibraryItem, patch: { status?: Status; rating?: number | null }): Promise<LibraryItem> {
   if (!isGuest()) {
     return api<{ item: LibraryItem }>(`/library/${item._id}`, { method: 'PATCH', body: patch }).then((r) => r.item);
   }
@@ -305,7 +315,7 @@ async function updateItem(item: LibraryItem, patch: { status?: Status; rating?: 
   return { ...item, ...next };
 }
 
-async function removeItem(item: LibraryItem) {
+export async function removeItem(item: LibraryItem) {
   if (!isGuest()) {
     await api(`/library/${item._id}`, { method: 'DELETE' });
     return;
@@ -383,7 +393,7 @@ export function useWatchNext() {
 }
 
 /** Best guess at the card's next state, replaced by the server's answer moments later. */
-function predictAfterWatch(entry: UpNextEntry): UpNextEntry {
+export function predictAfterWatch(entry: UpNextEntry): UpNextEntry {
   const next = entry.next!;
   const inSeason = next.episode < entry.seasonEpisodeCount;
   const remaining = Math.max(0, entry.remaining - 1);

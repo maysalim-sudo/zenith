@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import { openLink } from '@/lib/openLink';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -111,7 +111,7 @@ function TraktSheet() {
               {code.userCode}
             </Text>
           </View>
-          <Button label="Open trakt.tv/activate" icon="open-outline" onPress={() => WebBrowser.openBrowserAsync(`${code.verificationUrl}/${code.userCode}`)} />
+          <Button label="Open trakt.tv/activate" icon="open-outline" onPress={() => openLink(`${code.verificationUrl}/${code.userCode}`)} />
           <View style={styles.waiting}>
             <ActivityIndicator size="small" color={t.c.textTertiary} />
             <Text variant="caption" tone="faint">

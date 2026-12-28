@@ -1,6 +1,6 @@
 import { parse } from 'node-html-parser';
 import { genreKey } from './safety.ts';
-import { absolute, clean, genresIn, imageOf } from './madara.ts';
+import { absolute, clean, genresIn, imageOf, said } from './madara.ts';
 import type { Genre, Query, Sort } from './filters.ts';
 import type { Site } from './sites.ts';
 import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
@@ -52,6 +52,9 @@ export function parseThemesiaSearch(html: string, base: string, source: SourceId
 export function parseThemesiaTitle(html: string, url: string, source: SourceId): TitleDetails {
   const root = parse(html);
   const base = new URL(url).origin;
+  // "Status Ongoing", "Type Manhwa": one line each, the word and what it says.
+  const fact = (name: string) =>
+    said(root.querySelectorAll('.imptdt').map((l) => clean(l.text)).find((l) => l.toLowerCase().startsWith(`${name} `))?.slice(name.length));
   return {
     source,
     url,
@@ -59,6 +62,9 @@ export function parseThemesiaTitle(html: string, url: string, source: SourceId):
     cover: imageOf(root.querySelector('.thumb img, .bigcover img'), base),
     genres: genresIn(root, '.mgen a'),
     description: clean(root.querySelector('.entry-content[itemprop="description"], .entry-content-single')?.text ?? ''),
+    author: fact('author'),
+    status: fact('status'),
+    type: fact('type'),
   };
 }
 

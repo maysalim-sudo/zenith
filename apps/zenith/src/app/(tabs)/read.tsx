@@ -1,8 +1,9 @@
-import { SIDEBAR_W, useSidebar } from '@/ui/TabBar';
+import { ReadShelfScreen } from '@/desktop/read/ReadShelfScreen';
+import { useDesktop } from '@/ui/desktop';
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShelfSheet } from '@/read/features/library/ShelfSheet';
 import { Cover, COVER_WIDTH } from '@/read/features/titles/Cover';
@@ -20,7 +21,7 @@ import { useTheme } from '@/ui/theme';
  * Read: Zenith Reader's library. Continue reading (without titles you finished or dropped), then your shelves: Reading, Plan to
  * read, On hold, Completed, Dropped. Long-press a cover to move it to another shelf.
  */
-export default function ReadScreen() {
+function PhoneRead() {
   const t = useTheme();
   const bottom = useContentBottomInset();
   const { width } = useWindowDimensions();
@@ -45,9 +46,7 @@ export default function ReadScreen() {
     setRefreshing(false);
   };
 
-  // The covers fill the window beside the desktop's sidebar.
-  const sidebar = useSidebar();
-  const room = width - (sidebar ? SIDEBAR_W : 0) - t.space.lg * 2;
+  const room = width - t.space.lg * 2;
   const columns = Math.max(3, Math.floor((room + t.space.md) / (COVER_WIDTH + t.space.md)));
   const cell = (room - t.space.md * (columns - 1)) / columns;
 
@@ -113,4 +112,8 @@ export default function ReadScreen() {
       <ShelfSheet title={picking} chapters={0} visible={!!picking} onClose={() => setPicking(null)} />
     </SafeAreaView>
   );
+}
+
+export default function ReadScreen() {
+  return useDesktop() ? <ReadShelfScreen /> : <PhoneRead />;
 }

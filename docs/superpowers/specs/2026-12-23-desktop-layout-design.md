@@ -1,5 +1,7 @@
 # A real desktop layout (draft, not yet approved)
 
+> **Replaced** by `2026-12-26-desktop-ux-design.md`.
+
 Salim, 2026-12-23: the desktop app is designed "as a big phone": wide buttons, everything
 centred. He is right. This replaces that on wide windows; the phone stays as it is.
 

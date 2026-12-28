@@ -1,5 +1,5 @@
 import { useDesktop } from '@/ui/desktop';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGUAGES, SITES } from '@/read/sources/sites';
@@ -9,10 +9,9 @@ import { Group, IconButton, Row, Switch, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
 /** Every site the Reader can read, by language; Search asks the ones switched on. */
-export default function SourcesScreen() {
+function SourcesScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const desktop = useDesktop();
   const { sources, adultTitles } = useReadingSettings();
 
   const toggle = (id: SourceId, on: boolean) => {
@@ -27,7 +26,7 @@ export default function SourcesScreen() {
         <IconButton icon="arrow-back" label="Back" onPress={() => router.back()} />
         <Txt variant="rowTitle">Sources</Txt>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: t.space.sm, paddingBottom: insets.bottom + t.space.xxl, gap: t.space.xxl, ...(desktop ? { width: '100%', maxWidth: 800 } : null) }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: t.space.sm, paddingBottom: insets.bottom + t.space.xxl, gap: t.space.xxl }}>
         <Txt variant="bodySmall" tone="secondary">
           Search asks the sites switched on here, all at once. Fewer sites, faster search.
         </Txt>
@@ -57,4 +56,9 @@ export default function SourcesScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** On the desktop they're a part of Settings. */
+export default function SourcesRoute() {
+  return useDesktop() ? <Redirect href="/settings?at=sources" /> : <SourcesScreen />;
 }

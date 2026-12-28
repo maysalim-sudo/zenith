@@ -20,7 +20,7 @@ import { useReadingSettings } from '@/read/store/settings';
 import { toast } from '@/store/toast';
 import { makeStyles, useTheme } from '@/ui/theme';
 import { play } from '@/watch/nav';
-import { continueItems, thisWeek, type ContinueItem } from './continue';
+import { continueItems, localToday, thisWeek, type ContinueItem } from './continue';
 
 const MUSIC_APP = 'app.zenith.music';
 
@@ -95,11 +95,6 @@ function WatchCard({ item }: { item: Extract<ContinueItem, { kind: 'watch' }> })
     </PressableScale>
   );
 }
-
-const localToday = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 function NewThisWeek() {
   const t = useTheme();

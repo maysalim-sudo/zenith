@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { STUCK_MS } from '@/lib/boot';
+import { WindowStrip } from '@/desktop/shell/WindowStrip';
 import { makeStyles } from '@/ui/theme';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -19,6 +20,7 @@ export function BootScreen({ onStuck }: { onStuck?: () => void }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={styles.screen}>
+      <WindowStrip />
       <ZenithLoader size={96} />
       {stuck && (
         <>

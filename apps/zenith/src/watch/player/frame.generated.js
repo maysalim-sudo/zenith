@@ -381,6 +381,7 @@ exports.keyAction = keyAction;
 exports.nextSubtitle = nextSubtitle;
 exports.rememberedCommands = rememberedCommands;
 exports.menuRows = menuRows;
+exports.toPress = toPress;
 const SIZE_VH = { S: '3.5vh', M: '4.5vh', L: '5.5vh', XL: '7vh' };
 const COLOUR = { white: '#FFFFFF', yellow: '#F6E05E', teal: '#4FD1C5', pink: '#FF8FB8' };
 function cueCss(s) {
@@ -415,14 +416,22 @@ const KEYS = {
     m: 'mute',
     c: 'subtitle',
     n: 'next',
+    s: 'intro',
+    l: 'lights',
+    p: 'pip',
+    t: 'theater',
+    w: 'watched',
     Escape: 'close',
 };
 function keyAction(e) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const tag = (_b = (_a = e.target) === null || _a === void 0 ? void 0 : _a.tagName) === null || _b === void 0 ? void 0 : _b.toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ((_c = e.target) === null || _c === void 0 ? void 0 : _c.isContentEditable))
         return null;
-    return (_e = (_d = KEYS[e.key]) !== null && _d !== void 0 ? _d : KEYS[e.key.toLowerCase()]) !== null && _e !== void 0 ? _e : null;
+    const known = (_d = KEYS[e.key]) !== null && _d !== void 0 ? _d : KEYS[e.key.toLowerCase()];
+    if (known || e.key.charCodeAt(0) < 128)
+        return known !== null && known !== void 0 ? known : null;
+    return (_h = KEYS[(_g = (_f = /^Key([A-Z])$/.exec((_e = e.code) !== null && _e !== void 0 ? _e : '')) === null || _f === void 0 ? void 0 : _f[1].toLowerCase()) !== null && _g !== void 0 ? _g : '']) !== null && _h !== void 0 ? _h : null;
 }
 function nextSubtitle(tracks, current) {
     return current + 1 < tracks ? current + 1 : -1;
@@ -456,6 +465,30 @@ function menuRows(o) {
     rows.push({ key: 'sleep', value: exports.SLEEP_LABEL[o.sleep] });
     rows.push({ key: 'server', value: o.server });
     return rows;
+}
+function toPress(els, embed, seen) {
+    const up = (el, what) => (el.closest ? el.closest(what) : null);
+    const read = (el, name) => (el.getAttribute && el.getAttribute(name)) || '';
+    for (const el of els) {
+        const link = up(el, 'a[href]');
+        if ((link && !/^(#|javascript:)/i.test(read(link, 'href'))) || !seen(el))
+            continue;
+        if (el.tagName === 'IFRAME')
+            return null;
+        const button = up(el, 'button,[role="button"]');
+        if (embed) {
+            if (typeof el.click === 'function')
+                return el;
+            if (button)
+                return button;
+        }
+        else if (button) {
+            const name = `${button.id || ''} ${button.className || ''}`;
+            if (/^play( video)?$/i.test(read(button, 'aria-label')) || /(^|[^a-z])(big-?)?play(er)?(-?(button|btn|icon))?($|[^a-z])/i.test(name))
+                return button;
+        }
+    }
+    return null;
 }
 
 })((zpModules['./controls.ts'] = {}));
@@ -720,6 +753,10 @@ function createLooks(doc, styleId, makeCue) {
     autoplayRunning = true;
     tryAutoplay();
   }
+  function seen(el) {
+    for (var x = el; x && x.nodeType === 1; x = x.parentElement) if (Number(getComputedStyle(x).opacity) < 0.1) return false;
+    return true;
+  }
   function tryAutoplay() {
     if (Date.now() > autoplayUntil || (video && !video.paused)) {
       autoplayUntil = 0;
@@ -727,12 +764,11 @@ function createLooks(doc, styleId, makeCue) {
       return;
     }
     if (video) video.play().catch(function () {});
-    // No video yet: the server's own embed page (the wrapper's direct child)
-    // presses its play button, the middle of its frame. Frames inside it
-    // (ads) are never clicked.
-    else if (window.parent === window.top && document.body) {
-      var el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
-      if (el && el.tagName !== 'IFRAME' && typeof el.click === 'function') el.click();
+    // No video yet: press the play button in the middle. In frames inside the server's own page
+    // (its player, but also ads) only a real play button (toPress in controls.ts).
+    else if (document.body) {
+      var el = zpModules['./controls.ts'].toPress(document.elementsFromPoint(window.innerWidth / 2, window.innerHeight / 2), window.parent === window.top, seen);
+      if (el) el.click();
     }
     setTimeout(tryAutoplay, 1500);
   }

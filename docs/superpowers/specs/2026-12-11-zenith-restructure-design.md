@@ -19,6 +19,21 @@ two in step"), and that copying gets worse with every new app.
   script inside another site's page, so clean mode, Zenith's controls and quality picking are
   phone- and desktop-only.
 
+## Update 2026-12-18: one app for Streaming, Reading and Tracking; Music stays its own app
+Decided with Salim.
+- The all-in-one app (phone, `apps/web`, `apps/desktop`) brings together **Tracker, Streaming and
+  Reader**. They share the Zenith account, the server and `packages/api`, and all use TypeScript.
+- **Zenith Music stays a separate app.** It now lives in this repo (`apps/music`) but doesn't go
+  into the all-in-one app, because:
+  - it is GPL-3 (a Melo fork), and putting its code in would make the whole app GPL-3;
+  - it is native Android in Kotlin and can't be reused in the Expo, web or Tauri app;
+  - bit-perfect output, Android Auto, Cast, widgets and TV need native Android;
+  - it keeps pulling Melo's fixes.
+- They still feel like one family: the same DESIGN.md look and logo family, a Music tile in the
+  all-in-one app that opens Zenith Music, and maybe a shared Zenith sign-in later.
+- Open for later: a small music tab written fresh in TypeScript (search and play, no Melo
+  code), only if Salim wants music inside the all-in-one app too.
+
 ## Target layout
 ```
 zenith/

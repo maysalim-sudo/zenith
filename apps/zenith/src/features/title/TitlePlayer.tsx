@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import { openTrailer } from '@/lib/openLink';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -123,7 +123,7 @@ export function TitlePlayer({ type, details, entry, scrolledPast, startSignal, s
                 <Chip label="Lights off" active={lights} onPress={() => setLights(!lights)} />
               </>
             ) : null}
-            {details.trailerKey ? <Chip label="Trailer" onPress={() => void WebBrowser.openBrowserAsync(`https://www.youtube.com/watch?v=${details.trailerKey}`)} /> : null}
+            {details.trailerKey ? <Chip label="Trailer" onPress={() => openTrailer(details.trailerKey!)} /> : null}
             {playing ? <Chip label="Reload" onPress={() => player.current?.reload()} /> : null}
             <View style={{ flexGrow: 1 }} />
             {SERVERS.map((s, i) => (

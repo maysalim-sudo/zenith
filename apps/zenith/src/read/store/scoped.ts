@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { reloads } from '@/lib/reloads';
 
 /**
  * A value kept on the phone once per person: `zenith-read:<name>:<guest|userId>`. `setScope` switches
@@ -15,13 +16,26 @@ export function scopedPersisted<T>(name: string, initial: T, read: (saved: unkno
   const keyOf = (s: string) => `zenith-read:${name}:${s}`;
   const save = () => AsyncStorage.setItem(keyOf(scope), JSON.stringify(current)).catch(() => {});
 
+  const saved = reloads(
+    async () => {
+      const of = scope;
+      return { of, value: await AsyncStorage.getItem(keyOf(of)) };
+    },
+    ({ of, value }) => {
+      if (of !== scope) return;
+      current = value ? read(value) : initial;
+      notify();
+    }
+  );
+
   function setScope(next: string) {
+    saved.changed();
     scope = next;
     current = initial;
     notify();
     loading = AsyncStorage.getItem(keyOf(next))
-      .then((saved) => {
-        if (scope === next && saved) current = read(saved);
+      .then((value) => {
+        if (scope === next && value) current = read(value);
       })
       .catch(() => {})
       .finally(notify);
@@ -37,7 +51,10 @@ export function scopedPersisted<T>(name: string, initial: T, read: (saved: unkno
     get,
     loaded: () => loading,
     setScope,
+    /** Reads this person's copy again: another window of the desktop app changed it. */
+    reload: saved.reload,
     set(next: T) {
+      saved.changed();
       const before = current;
       current = next;
       save();
@@ -45,14 +62,15 @@ export function scopedPersisted<T>(name: string, initial: T, read: (saved: unkno
       onChange(before, next);
     },
     replace(next: T) {
+      saved.changed();
       current = next;
       save();
       notify();
     },
     /** Another person's copy, without switching to it. */
     async peek(s: string): Promise<T> {
-      const saved = await AsyncStorage.getItem(keyOf(s)).catch(() => null);
-      return saved ? read(saved) : initial;
+      const value = await AsyncStorage.getItem(keyOf(s)).catch(() => null);
+      return value ? read(value) : initial;
     },
     forget: (s: string) => AsyncStorage.removeItem(keyOf(s)).catch(() => {}),
     use: () => useSyncExternalStore(subscribe, get, get),

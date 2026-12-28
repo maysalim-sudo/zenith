@@ -45,17 +45,6 @@ function Groups({ filters, onChange }: Omit<FilterProps, 'onReset'>) {
   );
 }
 
-/** The desktop's filters: a column beside the results, always in view. */
-export function FilterColumn({ filters, onChange, onReset }: FilterProps) {
-  const styles = useStyles();
-  return (
-    <ScrollView style={styles.column} contentContainerStyle={styles.body}>
-      <Groups filters={filters} onChange={onChange} />
-      <Button label="Clear all" variant="secondary" onPress={onReset} />
-    </ScrollView>
-  );
-}
-
 export function FilterSheet({ visible, onClose, filters, onChange, onReset }: FilterProps & { visible: boolean; onClose: () => void }) {
   const styles = useStyles();
   return (
@@ -74,7 +63,6 @@ export function FilterSheet({ visible, onClose, filters, onChange, onReset }: Fi
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
     scroll: { maxHeight: 440 },
-    column: { width: 280, flexGrow: 0, borderRightWidth: t.size.hairline, borderRightColor: t.c.outline },
     body: { gap: t.space.lg, paddingBottom: t.space.md, paddingHorizontal: t.space.lg },
     group: { gap: t.space.sm },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },

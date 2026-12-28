@@ -23,7 +23,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.salimmay.zenith",
-      "versionCode": 1,
+      "versionCode": 20000,
+      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",

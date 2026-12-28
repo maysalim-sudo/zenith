@@ -30,3 +30,9 @@ test('answers: text stays text, base64 becomes bytes, bodiless statuses have non
   assert.equal(decodeBody({ status: 204, body: '', base64: false }), null);
   assert.equal(decodeBody({ status: 304, body: '', base64: false }), null);
 });
+
+test("Tauri's own messages stay with the page (on Windows they are http://ipc.localhost)", () => {
+  assert.equal(requestFor('http://ipc.localhost/http_request', { method: 'POST', body: '{}' }, PAGE), null);
+  assert.equal(requestFor('http://zstream.localhost/x', {}, PAGE), null);
+  assert.notEqual(requestFor('http://localhost:5000/api', {}, PAGE), null);
+});

@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 // Screens take every colour, size, weight, corner and duration from the
 // theme (src/ui/theme). This lists any that slipped in raw.
 const root = join(import.meta.dirname, '..', 'src');
-const SCAN = ['app', 'components', 'features', 'home', 'read', 'watch'];
+const SCAN = ['app', 'components', 'desktop', 'features', 'home', 'read', 'watch'];
 // Every screen and component takes its look from src/ui/theme.
 const SKIP: string[] = ['watch/player/GestureLayer.tsx', 'watch/player/legacyTheme.ts', 'watch/player/bridge.generated.ts', 'watch/player/chrome.ts'];
 
@@ -30,7 +30,7 @@ test('no raw colours, sizes or durations outside the theme', () => {
   const hits: string[] = [];
   for (const dir of SCAN) {
     for (const file of files(join(root, dir))) {
-      const rel = relative(root, file);
+      const rel = relative(root, file).replaceAll('\\', '/');
       if (SKIP.includes(rel)) continue;
       readFileSync(file, 'utf8')
         .split('\n')

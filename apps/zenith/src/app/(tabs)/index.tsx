@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useDesktop } from '@/ui/desktop';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,12 +15,15 @@ import { Segmented } from '@/components/Segmented';
 import { ErrorState, Skeleton, SlowHint } from '@/components/States';
 import { Text } from '@/components/Text';
 import { UpNextCard } from '@/components/UpNextCard';
+import { TonightScreen } from '@/desktop/tonight/TonightScreen';
 import { HomeRows } from '@/home/HomeRows';
+import { isFilmUpNext, sortEntries } from '@/home/upNext';
 import { useLibrary, useLibraryActions, useUpNext, useWatchNext } from '@zenith/api/data/library';
 import type { LibraryItem, UpNextEntry } from '@zenith/api/lib/types';
-import { usePrefs, type UpNextKind, type UpNextSort } from '@/store/prefs';
+import { usePrefs, type UpNextKind } from '@/store/prefs';
 import { useSession } from '@zenith/api/store/session';
 import { toast } from '@/store/toast';
+import { useDesktop } from '@/ui/desktop';
 import { ease, font, makeStyles, useTheme } from '@/ui/theme';
 import { usePendingRemovals } from '@/store/pendingRemoval';
 import { itemKey } from '@zenith/api/lib/format';
@@ -32,40 +34,22 @@ const REFLOW = LinearTransition.duration(220).easing(ease.out);
 const ENTER = FadeIn.duration(200).easing(ease.out);
 const EXIT = FadeOut.duration(160).easing(ease.out);
 
-const airKey = (e: UpNextEntry) => e.next?.airDate ?? '';
-
-// One ad per list: after the 3rd card, or after the last when there are fewer.
-
-function sortEntries(entries: UpNextEntry[], sort: UpNextSort) {
-  const list = [...entries];
-  switch (sort) {
-    case 'newest':
-      return list.sort((a, b) => airKey(b).localeCompare(airKey(a)));
-    case 'oldest':
-      return list.sort((a, b) => airKey(a).localeCompare(airKey(b)));
-    case 'title':
-      return list.sort((a, b) => a.show.showName.localeCompare(b.show.showName));
-    case 'total':
-      return list.sort((a, b) => b.totalEpisodes - a.totalEpisodes);
-    case 'left':
-      return list.sort((a, b) => a.remaining - b.remaining);
-    default:
-      return list.sort((a, b) => (b.show.lastWatchedAt ?? '').localeCompare(a.show.lastWatchedAt ?? ''));
-  }
+/** The phone's Home; the desktop opens on the evening's plan. */
+export default function HomeScreen() {
+  return useDesktop() ? <TonightScreen /> : <UpNextScreen />;
 }
 
-export default function UpNextScreen() {
+function UpNextScreen() {
   const t = useTheme();
   const styles = useStyles();
   const kind = usePrefs((s) => s.upNextKind);
   const setKind = usePrefs((s) => s.setUpNextKind);
   const user = useSession((s) => s.user);
-  const desktop = useDesktop();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={[styles.topBar, desktop && styles.wide]}>
-        <View style={desktop ? undefined : { flex: 1 }}>
+      <View style={styles.topBar}>
+        <View style={{ flex: 1 }}>
           <Segmented<UpNextKind>
             value={kind}
             onChange={setKind}
@@ -91,7 +75,6 @@ function ShowsList({ guest }: { guest: boolean }) {
   const { data, isLoading, isError, error, refetch } = useUpNext();
   const watch = useWatchNext();
   const sort = usePrefs((s) => s.upNextSort);
-  const desktop = useDesktop();
   const [refreshing, setRefreshing] = useState(false);
   const [showWaiting, setShowWaiting] = useState(true);
 
@@ -113,7 +96,7 @@ function ShowsList({ guest }: { guest: boolean }) {
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.content, desktop && styles.wide]}
+      contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.c.accent} colors={[t.c.accent]} />}
     >
       {guest && <GuestBanner />}
@@ -126,13 +109,13 @@ function ShowsList({ guest }: { guest: boolean }) {
       ) : (
         // Cards are already there on launch; only later changes animate.
         <LayoutAnimationConfig skipEntering>
-          <View style={desktop && styles.cards}>
-            {watching.map((entry) => (
-              <Animated.View key={entry.show.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT} style={desktop && styles.half}>
+          {watching.map((entry, i) => (
+            <Fragment key={entry.show.tmdbId}>
+              <Animated.View layout={REFLOW} entering={ENTER} exiting={EXIT}>
                 <UpNextCard entry={entry} onWatch={onWatch} />
               </Animated.View>
-            ))}
-          </View>
+            </Fragment>
+          ))}
 
           {waiting.length > 0 && (
             <Animated.View layout={REFLOW}>
@@ -152,14 +135,12 @@ function ShowsList({ guest }: { guest: boolean }) {
                   </PressableScale>
                 }
               />
-              <View style={desktop && styles.cards}>
-                {showWaiting &&
-                  waiting.map((entry) => (
-                    <Animated.View key={entry.show.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT} style={desktop && styles.half}>
-                      <UpNextCard entry={entry} onWatch={onWatch} />
-                    </Animated.View>
-                  ))}
-              </View>
+              {showWaiting &&
+                waiting.map((entry) => (
+                  <Animated.View key={entry.show.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT}>
+                    <UpNextCard entry={entry} onWatch={onWatch} />
+                  </Animated.View>
+                ))}
             </Animated.View>
           )}
         </LayoutAnimationConfig>
@@ -173,10 +154,9 @@ function MoviesList() {
   const styles = useStyles();
   const { data, isLoading, isError, error, refetch } = useLibrary();
   const { progress } = useLibraryActions();
-  const desktop = useDesktop();
   const pending = usePendingRemovals();
   const movies = useMemo(
-    () => (data ?? []).filter((i) => !pending.has(itemKey(i.mediaType, i.tmdbId)) && i.mediaType === 'movie' && !i.isWatched && ['plan_to_watch', 'watching'].includes(i.status)),
+    () => (data ?? []).filter((i) => !pending.has(itemKey(i.mediaType, i.tmdbId)) && isFilmUpNext(i)),
     [data, pending]
   );
 
@@ -199,7 +179,7 @@ function MoviesList() {
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />;
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, desktop && styles.wide]}>
+    <ScrollView contentContainerStyle={styles.content}>
       <HomeRows />
       {movies.length === 0 ? (
         <GlowEmpty
@@ -208,13 +188,13 @@ function MoviesList() {
         />
       ) : (
         <LayoutAnimationConfig skipEntering>
-          <View style={desktop && styles.cards}>
-            {movies.map((m) => (
-              <Animated.View key={m.tmdbId} layout={REFLOW} entering={ENTER} exiting={EXIT} style={desktop && styles.half}>
+          {movies.map((m, i) => (
+            <Fragment key={m.tmdbId}>
+              <Animated.View layout={REFLOW} entering={ENTER} exiting={EXIT}>
                 <MovieCard item={m} onWatch={onWatch} />
               </Animated.View>
-            ))}
-          </View>
+            </Fragment>
+          ))}
         </LayoutAnimationConfig>
       )}
     </ScrollView>
@@ -273,9 +253,6 @@ const useStyles = makeStyles((t) =>
     alignSelf: 'center',
   },
   content: { paddingHorizontal: t.space.lg, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  wide: { maxWidth: 1400, alignSelf: 'flex-start', paddingHorizontal: t.space.xxl },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.lg, alignItems: 'flex-start' },
-  half: { width: '48%', minWidth: 420, flexGrow: 1, maxWidth: 680 },
   toggle: { paddingVertical: 4, paddingHorizontal: 8 },
   banner: {
     flexDirection: 'row',
