@@ -64,7 +64,8 @@ test('support email only renders once it is set', () => {
 test('privacy page carries the policy', () => {
   const html = pre().read('privacy.html');
   assert.match(html, /Privacy Policy/);
-  assert.match(html, /AdMob/);
+  assert.doesNotMatch(html, /AdMob/);
+  assert.match(html, /shows none/);
   assert.match(html, /TMDB/);
 });
 

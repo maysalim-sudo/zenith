@@ -1,97 +1,75 @@
-# Privacy Policy for Zenith Tracker
+# Privacy Policy for Zenith
 
-**Last updated:** September 28, 2026
+**Last updated:** December 29, 2026
 
-Zenith Tracker ("we", "our", or "us") provides the Zenith Tracker mobile and web applications and the Zenith API service (collectively, the "Service"). This Privacy Policy explains what information we collect, how it is used, and how your privacy is protected.
+Zenith is made by Salim May ("we", "us"). This policy covers Zenith for Windows, Linux and Android, and the server behind it. It says what they store, where it goes, and how to have it deleted.
 
-By using Zenith Tracker, you agree to the collection and use of information in accordance with this policy.
+## 1. The short version
 
----
+- Zenith works without an account. Your library then stays on your device.
+- With an account, your library is stored on our server so all your devices can show it.
+- Zenith has no ads and no analytics, and we don't sell your data.
+- Videos and manga come from other companies' sites. They see your connection, as any website does.
 
-## 1. Information We Collect
+## 2. Without an account
 
-### A. Information You Provide (Optional Account Registration)
-Zenith Tracker is fully functional **without an account** in Guest mode. If you choose to create an account to back up and sync your library across devices, we collect:
-- **Account Details:** Your username, email address, and a hashed password (encrypted using industry-standard bcrypt hashing; we never store plain-text passwords).
-- **Library & Watch Data:** Shows, movies, seasons, episodes marked as watched, progress timestamps, and custom watchlist entries.
+Your library, watch history, reading place, plans, searches and settings are stored on your device only. Removing the app removes them.
 
-### B. Guest Mode Data (No Account)
-If you use Zenith Tracker without creating an account, your watch history and preferences are stored **locally on your device** using local storage / AsyncStorage. This data never touches our account databases unless you explicitly choose to create an account and sync it.
+To show you titles, the app still asks our server for searches, title details, release dates and suggestions. For suggestions it sends the ids of titles from your library. We don't store these with your name or in a profile.
 
-### C. Automatically Collected Technical Data
-When communicating with our API server, standard technical information may be logged temporarily for security and rate-limiting purposes:
-- IP address (processed temporarily for rate limiting and fraud prevention)
-- Device operating system and app version
-- Standard timestamp and HTTP request headers
+## 3. With an account
 
----
+If you create an account, our server stores:
 
-## 2. Third-Party Services & Integrations
+- **Your username and email address**, for signing in and for answering you.
+- **Your password**, only as a bcrypt hash. We can't read it.
+- **What you watch:** shows, films and episodes, their status, your ratings, when you watched them, and where you stopped in a video.
+- **What you read:** the manga on your shelves, the chapters you have read, and where you stopped.
+- **Trakt, if you connect it:** your Trakt username and the keys that let Zenith sync with it.
 
-Zenith Tracker integrates with trusted third-party providers to deliver rich content and functionality:
+When you sign in, the titles already on that device can be added to your account. Plans in the calendar, searches and most settings stay on the device.
 
-### A. The Movie Database (TMDB)
-- Zenith queries TMDB (`themoviedb.org`) to fetch public metadata, titles, descriptions, episode lists, and poster images.
-- We do **not** transmit your personal data, watch history, or email address to TMDB.
-- TMDB API is governed by [TMDB Privacy Policy](https://www.themoviedb.org/privacy-policy).
+## 4. Technical logs
 
-### B. Trakt.tv (Optional)
-- If you voluntarily connect your Trakt account, Zenith uses Trakt's secure OAuth device flow to synchronize your watch history.
-- You can disconnect your Trakt integration at any time in the app's Settings screen.
-- Trakt is governed by [Trakt Privacy Policy](https://trakt.tv/privacy).
+When an app talks to our server, the server and its host, Google Cloud, handle your IP address, the time, the address that was asked for, and the type of app or browser. This is used to keep the service running, to find errors and to stop abuse, such as password guessing. These logs are kept for a limited time.
 
-### C. Advertising (Google AdMob)
-- On mobile platforms (Android and iOS), Zenith displays advertisements via Google Mobile Ads (AdMob) to support the service.
-- Google AdMob may use device identifiers (such as the Google Advertising ID) and cookies/SDK telemetry to serve relevant or non-personalized ads according to user consent.
-- **User Consent & Privacy Choices:** In compliance with GDPR and Google User Messaging Platform (UMP), European Economic Area (EEA) and UK users are prompted with a consent dialog. You can change your advertising privacy preferences at any time in **Settings → Ad privacy choices**.
-- Learn more at [Google's Privacy & Terms](https://policies.google.com/technologies/ads).
+## 5. Other services
 
----
+Zenith connects your device to these services. Each one sees your IP address and handles it under its own policy.
 
-## 3. How We Use Your Information
+- **The Movie Database (TMDB):** posters and pictures load directly from TMDB. Titles and descriptions reach you through our server. We don't send TMDB your name, email address or watch history. [TMDB's policy](https://www.themoviedb.org/privacy-policy)
+- **Video servers:** when you play something, the video comes from a server run by someone else. It sees which title you play, and may use cookies or trackers. Zenith blocks many of them, but can't promise to block all. We don't run these servers.
+- **YouTube:** when you play a trailer. [Google's policy](https://policies.google.com/privacy)
+- **Manga sites:** when you search or read manga, the app asks the sites you have switched on, directly.
+- **Trakt:** only if you connect it. What you watch is then synced both ways. You can disconnect it in Settings. [Trakt's policy](https://trakt.tv/privacy)
+- **GitHub:** Zenith asks GitHub whether there is a newer version, shortly after it starts and every few hours, and downloads updates from there. Nothing about you or your library is sent. [GitHub's policy](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
 
-We use the collected information solely to:
-- Provide, maintain, and personalize your tracking experience.
-- Synchronize your watch progress and library across your logged-in devices.
-- Prevent abuse, enforce rate limits, and maintain service security.
-- Display in-app advertisements through Google AdMob.
+## 6. No ads
 
-We **do not** sell, rent, or trade your personal data to third parties.
+Zenith was made for watching without ads. It shows none, works with no ad company, and doesn't use your data for advertising.
 
----
+The video servers belong to others, and their pages may try to show ads of their own. Zenith blocks the ones it can.
 
-## 4. Data Storage, Security & Retention
+## 7. Storage and security
 
-- **Security:** All communication between the app and our API uses encrypted Transport Layer Security (HTTPS / TLS). User passwords are cryptographically salted and hashed.
-- **Storage:** Account and library data are securely stored in MongoDB Atlas with encryption at rest and in transit.
-- **Retention:** Your account data is retained for as long as your account remains active.
+Traffic between the apps and our server is encrypted (HTTPS). Account data is stored in MongoDB Atlas. No system is perfectly safe, so please use a password you don't use anywhere else.
 
----
+## 8. Your choices, and deleting your account
 
-## 5. Your Rights & Data Deletion
+Account data is kept until you ask us to delete it. To delete your account, or to get a copy of your data or have it corrected, write to [contact@salimos.cc](mailto:contact@salimos.cc) from the email address of your account. Deleting removes the account, library, watch history and reading data from our database for good.
 
-You have full control over your data:
-- **Account Deletion:** You can delete your account and all associated watch history directly within the app under **Settings → Delete Account**, or by contacting us at the email below. Upon deletion, all personal data and library entries are permanently purged from our database.
-- **Access and Correction:** You can update your profile information in Settings at any time.
+What is stored only on your device goes when you remove the app or its data.
 
----
+## 9. Children
 
-## 6. Children's Privacy
+Zenith is not meant for children under 13, and we don't knowingly collect their data. If you think a child has made an account, please write to us and we will delete it.
 
-Zenith Tracker is not directed at children under the age of 13. We do not knowingly collect personal identifiable information from children under 13. If you believe a child has provided us with personal information, please contact us immediately.
+## 10. Changes
 
----
+If this policy changes, the new version appears on this page with a new date.
 
-## 7. Changes to This Privacy Policy
+## 11. Contact
 
-We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated "Last updated" date.
+Questions about this policy or your data: [contact@salimos.cc](mailto:contact@salimos.cc)
 
----
-
-## 8. Contact Us
-
-If you have any questions, feedback, or requests regarding this Privacy Policy or your data, please contact us at:
-
-- **Developer:** Salim May
-- **Email:** salimmay.dev@gmail.com
-- **Project Repository:** [https://github.com/maysalim-sudo/zenith](https://github.com/maysalim-sudo/zenith)
+Project: [github.com/maysalim-sudo/zenith](https://github.com/maysalim-sudo/zenith)
