@@ -27,6 +27,8 @@
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": true,
+    "publisher": "Zenith",
+    "copyright": "© 2026 Zenith",
     "targets": [
       "deb",
       "appimage",
@@ -39,6 +41,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp",
+        "installerHooks": "installer/hooks.nsh",
+        "customLanguageFiles": { "English": "installer/English.nsh" }
+      }
+    },
     "linux": {
       "appimage": {
         "bundleMediaFramework": true

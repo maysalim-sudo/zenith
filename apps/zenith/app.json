@@ -2,12 +2,12 @@
   "expo": {
     "name": "Zenith",
     "slug": "zenith",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "zenith",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0E1111",
+    "backgroundColor": "#07090A",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -16,14 +16,14 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#161B1B",
+        "backgroundColor": "#07090A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.salimmay.zenith",
-      "versionCode": 20001,
+      "versionCode": 20002,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -34,7 +34,7 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "backgroundColor": "#0E1111"
+      "backgroundColor": "#07090A"
     },
     "plugins": [
       "expo-router",
@@ -46,7 +46,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0E1111",
+          "backgroundColor": "#07090A",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }

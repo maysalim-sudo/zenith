@@ -12,16 +12,25 @@ const RING: Record<ThemeName, string> = {
   slate: '#2B3239',
 };
 
-/** The Zenith Tracker logo in a theme's colours: the Z, the family ring and the dot. */
+/** The mark itself, in a 120-unit square: the ring, the Z and the dot. Every Zenith logo is this one. */
+export function MarkShape({ ring, z }: { ring: string; z: string }) {
+  return (
+    <>
+      <Circle cx={60} cy={60} r={46} stroke={ring} strokeWidth={4} fill="none" />
+      <Path d="M38 38H74L42 82H82" stroke={z} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Circle cx={86} cy={38} r={6} fill="#FFFFFF" />
+    </>
+  );
+}
+
+/** The app icon in a theme's colours. */
 export function ZenithMark({ theme, size }: { theme: ThemeName; size: number }) {
   const c = THEMES[theme];
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Svg width={size} height={size} viewBox="0 0 120 120">
       <Rect width={120} height={120} rx={28} fill={c.page} />
-      <Circle cx={60} cy={60} r={46} stroke={RING[theme]} strokeWidth={4} fill="none" />
-      <Path d="M38 38H74L42 82H82" stroke={c.accent} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Circle cx={86} cy={38} r={6} fill="#FFFFFF" />
+      <MarkShape ring={RING[theme]} z={c.accent} />
     </Svg>
     </View>
   );

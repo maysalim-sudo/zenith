@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
+import { MarkShape } from '@/ui/ZenithMark';
 import { makeStyles, useTheme } from '@/ui/theme';
 
 const R = 46;
@@ -18,9 +19,7 @@ export function ZenithLoader({ size = 48 }: { size?: number }) {
     <View style={{ width: size, height: size }} accessibilityRole="progressbar" accessibilityLabel="Loading">
       <Animated.View style={[StyleSheet.absoluteFill, reduced && motion.breathe]}>
         <Svg width={size} height={size} viewBox="0 0 120 120">
-          <Circle cx={60} cy={60} r={R} stroke={t.c.accentDeep} strokeWidth={4} fill="none" />
-          <Path d="M40 38H80L44 82H84" stroke={t.c.accent} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Circle cx={82} cy={38} r={4.5} fill={t.c.warn} />
+          <MarkShape ring={t.c.accentDeep} z={t.c.accent} />
         </Svg>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, !reduced && motion.spin]}>

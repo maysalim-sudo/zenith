@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8">
+<!-- The installer's two pictures. draw.py turns them into sidebar.bmp and header.bmp. -->
+<style>
+  @font-face { font-family: Doto; src: url(../../node_modules/@expo-google-fonts/doto/800ExtraBold/Doto_800ExtraBold.ttf); }
+  @font-face { font-family: Inter; src: url(../../node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf); }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { background: #07090a; overflow: hidden; }
+  #sidebar { position: absolute; left: 0; top: 0; width: 164px; height: 314px; overflow: hidden; background: radial-gradient(150px 120px at 100% 0, #12403c 0, #0b1f1e 45%, #07090a 100%); }
+  #sidebar svg { position: absolute; left: 0; top: 0; }
+  #sidebar b { position: absolute; left: 18px; top: 222px; font: 27px/1 Doto; letter-spacing: 0; color: #fafafa; }
+  #sidebar p { position: absolute; left: 18px; top: 256px; font: 11px/16px Inter; color: #9a9da0; }
+  #header { position: absolute; left: 0; top: 400px; width: 150px; height: 57px; background: #07090a; }
+  #header svg { position: absolute; right: 12px; top: 10px; }
+</style>
+<div id="sidebar">
+  <svg width="164" height="314" viewBox="0 0 164 314" fill="none">
+    <!-- the sky's arcs around the mark, its dot at the zenith -->
+    <g stroke="#4fd1c5"><circle cx="82" cy="112" r="86" opacity=".10"/><circle cx="82" cy="112" r="118" opacity=".07"/><circle cx="82" cy="112" r="152" opacity=".05"/></g>
+    <g transform="translate(18 48) scale(1.0667)">
+      <circle cx="60" cy="60" r="46" stroke="#173533" stroke-width="4"/>
+      <path d="M38 38H74L42 82H82" stroke="#4fd1c5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="86" cy="38" r="6" fill="#fff"/>
+    </g>
+  </svg>
+  <b>Zenith</b>
+  <p>Shows, films<br>and manga</p>
+</div>
+<div id="header"><svg width="37" height="37" viewBox="12 12 96 96" fill="none">
+  <circle cx="60" cy="60" r="46" stroke="#173533" stroke-width="4"/>
+  <path d="M38 38H74L42 82H82" stroke="#4fd1c5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="86" cy="38" r="6" fill="#fff"/></svg></div>
