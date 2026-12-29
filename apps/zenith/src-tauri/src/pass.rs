@@ -1,6 +1,6 @@
 //! A manga site's Cloudflare check on the desktop: the site opens in a window of its own (hidden
 //! for the background pass, shown when the check needs a tick), with the same User-Agent as Read's
-//! requests. Once Cloudflare's pass cookie (`cf_clearance`) is there, the window hides and stays:
+//! requests. Once the site itself answers in that window, the window hides and stays:
 //! the site's requests run in it (sites.rs; Cloudflare doesn't accept them from Rust's own
 //! connection, even with the cookie). The cookies are copied into the jar too.
 
@@ -12,10 +12,12 @@ use std::{
 use serde::Deserialize;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
-use crate::{net::Net, sites::Sites};
+use crate::{
+    net::{HttpRequest, HttpResponse, Net},
+    sites::Sites,
+};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
-const PASS_COOKIE: &str = "cf_clearance";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,11 +30,16 @@ pub struct PassRequest {
     pub timeout_ms: Option<u64>,
 }
 
+/// Whether this answer is the site itself and not its check.
+fn is_the_site(res: &HttpResponse) -> bool {
+    res.status < 400 && !res.is_check()
+}
+
 /// Whether the site's home page, asked from inside its window, is the site and not a check.
 async fn site_answers(app: &AppHandle, window: &tauri::WebviewWindow, url: &Url) -> bool {
-    let req = crate::net::HttpRequest { url: url.to_string(), method: None, headers: Default::default(), body: None };
+    let req = HttpRequest { url: url.to_string(), method: None, headers: Default::default(), body: None };
     match app.state::<Sites>().fetch_in(window, &req, Duration::from_secs(5)).await {
-        Ok(res) => res.status < 400 && res.headers.get("cf-mitigated").map_or(true, |m| m != "challenge"),
+        Ok(res) => is_the_site(&res),
         Err(_) => false,
     }
 }
@@ -75,10 +82,10 @@ pub async fn pass_site(app: AppHandle, req: PassRequest) -> Result<bool, String>
             .unwrap_or_default();
         #[cfg(debug_assertions)]
         eprintln!("[pass] {} cookies: {:?}", label, cookies.iter().map(|c| c.name().to_string()).collect::<Vec<_>>());
-        // Passed: Cloudflare's cookie is there, or the site answers a request run in its window
-        // (some sites open in the window without ever setting the cookie).
-        let answers = !cookies.iter().any(|c| c.name() == PASS_COOKIE) && started.elapsed() >= Duration::from_secs(3) && site_answers(&app, &window, &url).await;
-        if answers || cookies.iter().any(|c| c.name() == PASS_COOKIE) {
+        // Passed: the site answers a request run in its window. Cloudflare's cookie alone says
+        // nothing: one from a pass that has run out is still there, and hiding the window for it
+        // took the box away before it could be ticked (Ravenscans).
+        if started.elapsed() >= Duration::from_secs(2) && site_answers(&app, &window, &url).await {
             let net = app.state::<Net>();
             for c in &cookies {
                 net.jar.add_cookie_str(&jar_line(c.name(), c.value(), c.domain(), c.path()), &url);
@@ -86,7 +93,9 @@ pub async fn pass_site(app: AppHandle, req: PassRequest) -> Result<bool, String>
             // The window stays, hidden: the site's requests run in it from now on (sites.rs).
             let _ = window.hide();
             if let Some(host) = url.host_str() {
-                app.state::<Sites>().register(host, &label);
+                if let Some(old) = app.state::<Sites>().register(host, &label).and_then(|l| app.get_webview_window(&l)) {
+                    let _ = old.close();
+                }
             }
             return Ok(true);
         }
@@ -97,9 +106,53 @@ pub async fn pass_site(app: AppHandle, req: PassRequest) -> Result<bool, String>
     }
 }
 
+/// How long a picture address may take to open by itself, and how long one that didn't is left alone.
+const PICTURE_WAIT_MS: u64 = 15_000;
+const PICTURE_REST: Duration = Duration::from_secs(60);
+
+/// The hidden window for an address that has a site's pictures and asks for a check of its own
+/// (MangaGG's s2.mangagg.com): one window however many pictures wait for it. None when it doesn't
+/// open by itself; that address isn't tried again for a minute.
+pub async fn picture_window(app: &AppHandle, req: &HttpRequest, host: &str) -> Option<tauri::WebviewWindow> {
+    let sites = app.state::<Sites>();
+    let gate = sites.gate(host);
+    let mut failed = gate.lock().await;
+    if let Some(w) = sites.window_for(app, host) {
+        return Some(w);
+    }
+    if failed.is_some_and(|at| at.elapsed() < PICTURE_REST) {
+        return None;
+    }
+    let pass = PassRequest {
+        url: req.url.clone(),
+        user_agent: req.header("user-agent").unwrap_or_default().to_string(),
+        title: host.to_string(),
+        visible: false,
+        timeout_ms: Some(PICTURE_WAIT_MS),
+    };
+    let opened = pass_site(app.clone(), pass).await.unwrap_or(false);
+    *failed = (!opened).then(Instant::now);
+    sites.window_for(app, host).filter(|_| opened)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::jar_line;
+    use super::{is_the_site, jar_line, HttpResponse};
+
+    #[test]
+    fn a_check_is_not_the_site() {
+        let answer = |status, mitigated: Option<&str>| HttpResponse {
+            status,
+            url: "https://site.test/".into(),
+            headers: mitigated.map(|m| ("cf-mitigated".to_string(), m.to_string())).into_iter().collect(),
+            body: String::new(),
+            base64: false,
+        };
+        assert!(is_the_site(&answer(200, None)));
+        assert!(!is_the_site(&answer(403, Some("challenge"))));
+        assert!(!is_the_site(&answer(200, Some("challenge"))));
+        assert!(!is_the_site(&answer(503, None)));
+    }
 
     #[test]
     fn cookie_lines_keep_domain_and_path() {

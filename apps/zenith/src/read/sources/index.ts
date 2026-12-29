@@ -1,6 +1,6 @@
 import { fetchText } from './http.ts';
 import { chapterPageCount, mangaPostId, parseChapterImages, parseChapters, parseGenres, parseSearch, parseTitle } from './madara.ts';
-import { DEFAULT_QUERY, matchesGenres, searchUrl, type Genre, type Query } from './filters.ts';
+import { DEFAULT_QUERY, matchesGenres, namesOn, searchUrl, type Genre, type Query } from './filters.ts';
 import { parseThemesiaChapters, parseThemesiaGenres, parseThemesiaImages, parseThemesiaSearch, parseThemesiaTitle, themesiaSearchUrl } from './themesia.ts';
 import { canShow } from './safety.ts';
 import { SITES, siteOf } from './sites.ts';
@@ -59,7 +59,7 @@ export async function search(
   const url = searchUrl(site, q, genres, page);
   if (!url) throw new MissingGenre(source);
   const results = parseSearch(await fetcher(source, url, { signal }), site.base, source);
-  return results.filter((r) => matchesGenres(r, wanted));
+  return results.filter((r) => matchesGenres(r, wanted.map((w) => namesOn(site, w, genres) ?? [w])));
 }
 
 export async function getTitle(ref: Pick<TitleRef, 'source' | 'url'>): Promise<TitleDetails> {

@@ -7,9 +7,9 @@ use std::{
     collections::HashMap,
     sync::{
         atomic::{AtomicU64, Ordering},
-        Mutex,
+        Arc, Mutex,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use serde::Deserialize;
@@ -23,7 +23,11 @@ pub struct Sites {
     hosts: Mutex<HashMap<String, String>>,
     pending: Mutex<HashMap<u64, oneshot::Sender<Result<HttpResponse, String>>>>,
     next: AtomicU64,
+    /// One at a time per picture address, with when it last didn't open.
+    gates: Mutex<HashMap<String, Gate>>,
 }
+
+type Gate = Arc<tokio::sync::Mutex<Option<Instant>>>;
 
 #[derive(Deserialize)]
 pub struct SiteAnswer {
@@ -32,10 +36,12 @@ pub struct SiteAnswer {
     pub error: Option<String>,
 }
 
-/// Whether a request to `host` belongs to the site whose window is for `site_host`
-/// (the same host, or one is a subdomain of the other: www.site.test and site.test).
+/// Whether a request to `host` can run in the window that is on `site_host`: the same address, with
+/// or without www. Not its other addresses (MangaGG's pictures are on s2.mangagg.com): the browser
+/// refuses to read those from the site's page. They're asked straight, or in a window of their own.
 pub fn same_site(host: &str, site_host: &str) -> bool {
-    host == site_host || host.ends_with(&format!(".{site_host}")) || site_host.ends_with(&format!(".{host}"))
+    let bare = |h: &str| h.strip_prefix("www.").unwrap_or(h).to_ascii_lowercase();
+    bare(host) == bare(site_host)
 }
 
 /// Headers the page's fetch can't set (the browser sends its own); the Referer goes as `referrer`.
@@ -84,8 +90,23 @@ pub fn fetch_script(id: u64, req: &HttpRequest) -> String {
 }
 
 impl Sites {
-    pub fn register(&self, host: &str, label: &str) {
-        self.hosts.lock().unwrap().insert(host.to_string(), label.to_string());
+    /// From now on the requests to `host` run in this window. Gives back the one it replaces.
+    pub fn register(&self, host: &str, label: &str) -> Option<String> {
+        self.hosts.lock().unwrap().insert(host.to_string(), label.to_string()).filter(|old| old != label)
+    }
+
+    pub fn gate(&self, host: &str) -> Gate {
+        self.gates.lock().unwrap().entry(host.to_string()).or_default().clone()
+    }
+
+    /// This window's pass has run out: it's closed, unless a newer one already took its place.
+    pub fn drop_window(&self, window: &WebviewWindow) {
+        let mut hosts = self.hosts.lock().unwrap();
+        let had = hosts.len();
+        hosts.retain(|_, label| label != window.label());
+        if hosts.len() < had {
+            let _ = window.close();
+        }
     }
 
     /// The open window of the site `host` belongs to, if it passed its check.
@@ -133,12 +154,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn subdomains_count_as_the_same_site() {
+    fn with_or_without_www_is_the_same_site() {
         assert!(same_site("www.site.test", "site.test"));
         assert!(same_site("site.test", "www.site.test"));
         assert!(same_site("site.test", "site.test"));
         assert!(!same_site("othersite.test", "site.test"));
         assert!(!same_site("cdn.other.test", "site.test"));
+    }
+
+    #[test]
+    fn a_sites_pictures_on_another_address_stay_out_of_its_window() {
+        assert!(!same_site("s2.site.test", "site.test"));
+        assert!(!same_site("s2.site.test", "www.site.test"));
+        assert!(!same_site("site.test", "s2.site.test"));
+    }
+
+    #[test]
+    fn a_new_window_for_a_site_replaces_the_old_one() {
+        let sites = Sites::default();
+        assert_eq!(sites.register("site.test", "pass-1"), None);
+        assert_eq!(sites.register("site.test", "pass-1"), None);
+        assert_eq!(sites.register("site.test", "pass-2"), Some("pass-1".into()));
     }
 
     #[test]

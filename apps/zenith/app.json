@@ -2,7 +2,7 @@
   "expo": {
     "name": "Zenith",
     "slug": "zenith",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "zenith",
@@ -23,7 +23,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.salimmay.zenith",
-      "versionCode": 20000,
+      "versionCode": 20001,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",

@@ -57,20 +57,41 @@ export function isFiltered(q: Query, mine: SourceId[]): boolean {
   return q.genres.length > 0 || q.types.length > 0 || q.status !== 'any' || q.sort !== 'auto' || !sameSites;
 }
 
+/** Names for "this is for adults": a site has one or two of them, seldom all. */
+const FOR_ADULTS = ['adult', '18+', '19+', '+18', '+19', 'r-18', 'mature'];
+
+/**
+ * What a site calls a chosen genre: the names a title may carry for it. Its own genre by that name
+ * comes first. A site without "Adult" is asked for its own word for it (MangaRead: Mature, Smut),
+ * and one that is all adult (ToonGod) for everything: []. Null: the site doesn't have it.
+ */
+export function namesOn(site: Site, name: string, genres: Genre[]): string[] | null {
+  const key = genreKey(name);
+  const has = new Set(genres.map((g) => genreKey(g.name)));
+  if (has.has(key)) return [key];
+  if (!FOR_ADULTS.includes(key)) return null;
+  if (site.adult) return [];
+  const theirs = [...FOR_ADULTS, 'smut'].filter((k) => has.has(k));
+  return theirs.length ? theirs : null;
+}
+
+/** The slugs a site files these names under. */
+export const slugsOf = (names: string[], genres: Genre[]): string[] => genres.filter((g) => names.includes(genreKey(g.name))).map((g) => g.slug);
+
 /**
  * The site's search address for this query and page, or null when the site doesn't have one of
  * the chosen genres (so it can't have a match).
  */
 export function searchUrl(site: Site, q: Query, genres: Genre[], page: number): string | null {
-  const wanted = [...q.types, ...q.genres];
-  const slugsPer = wanted.map((name) => genres.filter((g) => genreKey(g.name) === genreKey(name)).map((g) => g.slug));
-  if (slugsPer.some((s) => s.length === 0)) return null;
+  const wanted = [...q.types, ...q.genres].map((name) => namesOn(site, name, genres));
+  if (wanted.some((names) => !names)) return null;
+  const slugsPer = wanted.map((names) => slugsOf(names!, genres)).filter((s) => s.length);
   const params = new URLSearchParams();
   params.set('s', q.text.trim());
   params.set('post_type', 'wp-manga');
   for (const slug of slugsPer.flat()) params.append('genre[]', slug);
   // With one name per genre the site can require them all; otherwise it returns any and the app filters.
-  if (wanted.length) params.set('op', slugsPer.every((s) => s.length === 1) ? '1' : '');
+  if (slugsPer.length) params.set('op', slugsPer.every((s) => s.length === 1) ? '1' : '');
   const status = STATUS[q.status];
   if (status) params.append('status[]', status);
   const sort = q.sort === 'auto' ? (q.text.trim() ? 'relevance' : 'trending') : q.sort;
@@ -78,11 +99,11 @@ export function searchUrl(site: Site, q: Query, genres: Genre[], page: number): 
   return `${site.base}/${page > 1 ? `page/${page}/` : ''}?${params.toString()}`;
 }
 
-/** Every chosen genre is on the title. A title shown without genres is trusted to the site's filter. */
-export function matchesGenres(t: TitleRef, wanted: string[]): boolean {
+/** Every chosen genre is on the title, by any of the site's names for it. A title shown without genres is trusted to the site's filter. */
+export function matchesGenres(t: TitleRef, wanted: (string | string[])[]): boolean {
   if (!t.genres.length) return true;
   const have = t.genres.map(genreKey);
-  return wanted.every((w) => have.includes(genreKey(w)));
+  return wanted.every((w) => (typeof w === 'string' ? have.includes(genreKey(w)) : !w.length || w.some((n) => have.includes(n))));
 }
 
 /**

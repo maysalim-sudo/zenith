@@ -26,7 +26,7 @@ impl Net {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub struct HttpRequest {
     pub url: String,
     pub method: Option<String>,
@@ -43,6 +43,24 @@ pub struct HttpResponse {
     /// Text, or base64 when `base64` is true (pictures and other binary answers).
     pub body: String,
     pub base64: bool,
+}
+
+impl HttpRequest {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+
+    /// A cover or a chapter's page (imageHeaders in http.ts asks for pictures first).
+    pub fn wants_picture(&self) -> bool {
+        self.header("accept").is_some_and(|a| a.trim_start().starts_with("image/"))
+    }
+}
+
+impl HttpResponse {
+    /// Cloudflare's check instead of what was asked for.
+    pub fn is_check(&self) -> bool {
+        self.headers.get("cf-mitigated").is_some_and(|m| m == "challenge")
+    }
 }
 
 /// Whether a response of this content type is read as text (else it's handed over as base64).
@@ -62,9 +80,18 @@ fn header_map(headers: &HeaderMap) -> HashMap<String, String> {
 
 /// How long one may take. The page gives up sooner where it should; sending something may take
 /// long (the first Trakt sync has two minutes there).
-fn time_limit(method: &Method) -> Duration {
-    Duration::from_secs(if *method == Method::GET || *method == Method::HEAD { 30 } else { 130 })
+/// A chapter's page is big and comes slowly on a slow connection, so pictures may take long too.
+fn time_limit(method: &Method, picture: bool) -> Duration {
+    Duration::from_secs(if picture {
+        PICTURE_SECS
+    } else if *method == Method::GET || *method == Method::HEAD {
+        30
+    } else {
+        130
+    })
 }
+
+pub const PICTURE_SECS: u64 = 120;
 
 pub async fn request(net: &Net, req: HttpRequest) -> Result<HttpResponse, String> {
     let url = url::Url::parse(&req.url).map_err(|e| e.to_string())?;
@@ -72,7 +99,7 @@ pub async fn request(net: &Net, req: HttpRequest) -> Result<HttpResponse, String
         return Err(format!("not a web address: {}", req.url));
     }
     let method = Method::from_bytes(req.method.as_deref().unwrap_or("GET").as_bytes()).map_err(|e| e.to_string())?;
-    let mut builder = net.client.request(method.clone(), url).timeout(time_limit(&method));
+    let mut builder = net.client.request(method.clone(), url).timeout(time_limit(&method, req.wants_picture()));
     for (k, v) in &req.headers {
         builder = builder.header(k, v);
     }
@@ -94,7 +121,7 @@ pub async fn request(net: &Net, req: HttpRequest) -> Result<HttpResponse, String
 
 #[cfg(test)]
 mod tests {
-    use super::{is_text, request, time_limit, HttpRequest, Net};
+    use super::{is_text, request, time_limit, HttpRequest, Net, PICTURE_SECS};
     use reqwest::Method;
     use std::{collections::HashMap, io::{Read, Write}, net::TcpListener, thread};
 
@@ -115,9 +142,18 @@ mod tests {
     }
 
     #[test]
+    fn pictures_are_told_from_pages() {
+        let asks = |accept: &str| HttpRequest { url: "https://site.test/1.webp".into(), method: None, headers: [("Accept".to_string(), accept.to_string())].into(), body: None };
+        assert!(asks("image/avif,image/webp,*/*;q=0.8").wants_picture());
+        assert!(!asks("text/html,application/xhtml+xml,*/*").wants_picture());
+        assert!(!HttpRequest { headers: HashMap::new(), ..asks("") }.wants_picture());
+    }
+
+    #[test]
     fn a_long_sync_has_its_two_minutes() {
-        assert!(time_limit(&Method::POST).as_secs() > 120);
-        assert_eq!(time_limit(&Method::GET).as_secs(), 30);
+        assert!(time_limit(&Method::POST, false).as_secs() > 120);
+        assert_eq!(time_limit(&Method::GET, false).as_secs(), 30);
+        assert_eq!(time_limit(&Method::GET, true).as_secs(), PICTURE_SECS, "a page on a slow connection");
     }
 
     #[test]

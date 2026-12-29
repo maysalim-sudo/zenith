@@ -1,7 +1,6 @@
 import { parse } from 'node-html-parser';
-import { genreKey } from './safety.ts';
 import { absolute, clean, genresIn, imageOf, said } from './madara.ts';
-import type { Genre, Query, Sort } from './filters.ts';
+import { namesOn, slugsOf, type Genre, type Query, type Sort } from './filters.ts';
 import type { Site } from './sites.ts';
 import type { ChapterRef, SourceId, TitleDetails, TitleRef } from './types.ts';
 
@@ -19,11 +18,12 @@ const ORDER: Record<Exclude<Sort, 'auto'>, string> = {
 
 /** The site's browse address for this query and page, or null when it lacks a chosen genre. */
 export function themesiaSearchUrl(site: Site, q: Query, genres: Genre[], page: number): string | null {
-  const ids = q.genres.map((name) => genres.find((g) => genreKey(g.name) === genreKey(name))?.slug);
-  if (ids.some((id) => !id)) return null;
+  const wanted = q.genres.map((name) => namesOn(site, name, genres));
+  if (wanted.some((names) => !names)) return null;
+  const ids = wanted.map((names) => slugsOf(names!.slice(0, 1), genres)[0]).filter(Boolean);
   const params = new URLSearchParams();
   if (q.text.trim()) params.set('title', q.text.trim());
-  for (const id of ids) params.append('genre[]', id!);
+  for (const id of ids) params.append('genre[]', id);
   // One type the site can filter; several are filtered by the app from each result's type.
   if (q.types.length === 1) params.set('type', q.types[0].toLowerCase());
   if (q.status !== 'any') params.set('status', q.status);

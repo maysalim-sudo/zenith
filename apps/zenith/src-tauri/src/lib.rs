@@ -20,14 +20,29 @@ pub(crate) struct HomeUrl(pub(crate) Url);
 use tauri::{AppHandle, State};
 
 /// Every web request of the page: through the site's own window when it's behind a passed
-/// Cloudflare check, else straight from Rust.
+/// Cloudflare check, else straight from Rust. A picture whose address asks for a check of its own
+/// gets a window of its own.
 #[tauri::command]
 async fn http_request(app: AppHandle, net: State<'_, Net>, sites: State<'_, Sites>, req: HttpRequest) -> Result<HttpResponse, String> {
     let host = url::Url::parse(&req.url).ok().and_then(|u| u.host_str().map(str::to_string));
-    if let Some(window) = host.and_then(|h| sites.window_for(&app, &h)) {
-        return sites.fetch_in(&window, &req, std::time::Duration::from_secs(30)).await;
+    let picture = req.wants_picture();
+    let wait = std::time::Duration::from_secs(if picture { net::PICTURE_SECS } else { 30 });
+    let answer = match host.as_deref().and_then(|h| sites.window_for(&app, h)) {
+        Some(window) => {
+            let answer = sites.fetch_in(&window, &req, wait).await?;
+            if picture && answer.is_check() {
+                sites.drop_window(&window);
+            }
+            answer
+        }
+        None => net::request(&net, req.clone()).await?,
+    };
+    if let (true, true, Some(host)) = (picture, answer.is_check(), host) {
+        if let Some(window) = pass::picture_window(&app, &req, &host).await {
+            return sites.fetch_in(&window, &req, wait).await;
+        }
     }
-    net::request(&net, req).await
+    Ok(answer)
 }
 
 /// A site window's answer to a request run in it (the only command those windows may call).

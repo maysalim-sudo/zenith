@@ -37,3 +37,7 @@ test('the five sites come first, in the order Salim gave them', () => {
   assert.equal(new Set(SITES.map((s) => s.id)).size, SITES.length, 'each site once');
   for (const s of SITES) assert.match(s.base, /^https:\/\/[^/]+$/);
 });
+
+test('every way the sites write 18+ counts as adult', () => {
+  for (const g of ['R-18', '+18', '+19', '18+', '19+']) assert.equal(canShow({ source: 'kissmanga', genres: [g] }, false), false, g);
+});

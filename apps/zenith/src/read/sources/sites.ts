@@ -22,7 +22,7 @@ export interface Site {
   sortFix?: Partial<Record<string, string>>;
 }
 
-export const ADULT_GENRES = ['19+', '18+', 'ecchi', 'smut', 'mature', 'adult', 'hentai', 'doujinshi', 'yaoi', 'yuri'];
+export const ADULT_GENRES = ['19+', '18+', '+19', '+18', 'r-18', 'ecchi', 'smut', 'mature', 'adult', 'hentai', 'doujinshi', 'yaoi', 'yuri'];
 
 const M = { template: 'madara' as const, adultGenres: ADULT_GENRES };
 const T = { template: 'themesia' as const, adultGenres: ADULT_GENRES };

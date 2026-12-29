@@ -87,3 +87,32 @@ test('searching all sites asks only the chosen ones', async () => {
   for await (const _ of searchAll(q({ sites: ['mangagg', 'kissmanga'] }), true, fetcher)) void _;
   assert.deepEqual(asked.sort(), ['kissmanga', 'mangagg']);
 });
+
+const named = (...names: string[]) => names.map((name) => ({ slug: name.toLowerCase(), name }));
+const asked = (url: string | null) => new URL(url!).searchParams.getAll('genre[]');
+
+test('Adult on a site that is all adult asks for everything there (ToonGod has no such genre)', () => {
+  const list = named('Action', 'Ecchi', 'Mature', 'Smut', 'Yuri');
+  assert.deepEqual(asked(searchUrl(siteOf('toongod'), q({ genres: ['Adult'] }), list, 1)), []);
+  assert.deepEqual(asked(searchUrl(siteOf('toongod'), q({ genres: ['Adult', 'Action'] }), list, 1)), ['action']);
+  assert.deepEqual(asked(searchUrl(siteOf('toongod'), q({ genres: ['Smut'] }), list, 1)), ['smut'], 'its own genres still count');
+});
+
+test("Adult on a site that says it otherwise asks for that site's words (MangaRead)", () => {
+  const list = named('Action', 'Ecchi', 'Mature', 'Smut');
+  const url = searchUrl(siteOf('mangaread'), q({ genres: ['Adult'] }), list, 1);
+  assert.deepEqual(asked(url), ['mature', 'smut']);
+  assert.equal(new URL(url!).searchParams.get('op'), '', 'either will do');
+  assert.deepEqual(asked(searchUrl(siteOf('kissmanga'), q({ genres: ['Adult'] }), named('Adult', 'Mature', 'Smut'), 1)), ['adult'], 'its own Adult comes first');
+  assert.equal(searchUrl(siteOf('mangaread'), q({ genres: ['Adult'] }), named('Action'), 1), null, 'nothing adult there at all');
+  assert.equal(searchUrl(siteOf('toongod'), q({ genres: ['Cooking'] }), list, 1), null, 'other genres are still missing');
+});
+
+test("results found under a site's own word for Adult aren't thrown away", async () => {
+  const card = (n: number, genres: string[]) => `<div class="c-tabs-item__content"><div class="post-title"><a href="/m/${n}/">T${n}</a></div><div class="mg_genres"><div class="summary-content">${genres.map((g) => `<a>${g}</a>`).join('')}</div></div></div>`;
+  const html = card(1, ['Mature', 'Drama']) + card(2, ['Drama']) + card(3, ['Smut']);
+  const on = (site: 'mangaread' | 'toongod', genres: string[]) => search(site, q({ genres }), 1, undefined, async () => html, async () => named('Drama', 'Mature', 'Smut'));
+  assert.deepEqual((await on('mangaread', ['Adult'])).map((r) => r.name), ['T1', 'T3']);
+  assert.deepEqual((await on('mangaread', ['Adult', 'Drama'])).map((r) => r.name), ['T1']);
+  assert.deepEqual((await on('toongod', ['Adult'])).map((r) => r.name), ['T1', 'T2', 'T3']);
+});
